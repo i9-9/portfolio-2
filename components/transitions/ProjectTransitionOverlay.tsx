@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { getProjectBySlug, type ProjectSlug } from "@/app/data/projects";
 import {
@@ -14,7 +14,6 @@ import {
   type ProjectTransitionVariant,
 } from "@/lib/transitions/config";
 import type { TransitionOrigin, TransitionPhase } from "@/lib/transitions/ProjectTransitionContext";
-import { aggie } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 
 const SLICE_COUNT = 6;
@@ -88,123 +87,15 @@ function TransitionLogo({
   );
 }
 
-/** El Desenfreno — black stage, centered wordmark. */
-function DesenfrenoTransition({
-  phase,
-  backdrop,
-}: {
-  phase: TransitionPhase;
-  backdrop: ProjectTransitionBackdrop;
-}) {
-  const exiting = phase === "exit";
-  const entering = phase === "enter";
-  const duration =
-    (exiting ? TRANSITION_EXIT_MS : TRANSITION_ENTER_MS) / 1000;
-
-  return (
-    <FullscreenStage>
-      <TransitionBackdrop backdrop={backdrop} />
-      <motion.div
-        className="absolute inset-0 flex items-center justify-center px-[4vw] sm:px-[5vw] md:px-6"
-        initial={{ opacity: 0, y: 14 }}
-        animate={
-          exiting
-            ? { opacity: 1, y: 0 }
-            : entering
-              ? { opacity: 0, y: -8 }
-              : { opacity: 1, y: 0 }
-        }
-        transition={{ duration, ease: TRANSITION_EASE }}
-      >
-        <p
-          className={cn(
-            aggie.className,
-            "text-center uppercase leading-none tracking-[0.04em] text-white text-[clamp(1.75rem,8.5vw,5rem)] max-w-full",
-          )}
-          style={{ wordBreak: "keep-all", hyphens: "none" }}
-          aria-hidden
-        >
-          EL DESENFRENO
-        </p>
-      </motion.div>
-    </FullscreenStage>
-  );
-}
-
-function TransitionMarquee({
-  text,
-  className,
-}: {
-  text: string;
-  className?: string;
-}) {
-  const measureRef = useRef<HTMLSpanElement>(null);
-  const [copiesPerRail, setCopiesPerRail] = useState(6);
-
-  useLayoutEffect(() => {
-    const update = () => {
-      const itemW = measureRef.current?.getBoundingClientRect().width;
-      if (!itemW) return;
-      setCopiesPerRail(Math.max(4, Math.ceil(window.innerWidth / itemW) + 2));
-    };
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, [text]);
-
-  const itemClass =
-    "inline-flex shrink-0 items-center whitespace-nowrap pr-[0.35em]";
-
-  const rail = (keyPrefix: number, measureFirst = false) => (
-    <div
-      className="transition-marquee-rail flex shrink-0"
-      aria-hidden={keyPrefix > 0}
-    >
-      {Array.from({ length: copiesPerRail }, (_, i) => (
-        <span
-          key={`${keyPrefix}-${i}`}
-          ref={measureFirst && i === 0 ? measureRef : undefined}
-          className={itemClass}
-        >
-          {text}
-        </span>
-      ))}
-    </div>
-  );
-
-  return (
-    <div
-      className={cn("transition-marquee-viewport w-full overflow-hidden", className)}
-      aria-hidden
-    >
-      <div className="transition-marquee-track font-helveticaNowDisplayBold uppercase leading-none tracking-[0.04em] text-white text-[clamp(1.5rem,7vw,11rem)]">
-        {rail(0, true)}
-        {rail(1)}
-      </div>
-    </div>
-  );
-}
-
 function TransitionCenterContent({
   logo,
   logoAlt,
   logoClassName,
-  marquee,
 }: {
   logo: string;
   logoAlt: string;
   logoClassName: string;
-  marquee?: string;
 }) {
-  if (marquee) {
-    return (
-      <TransitionMarquee
-        text={marquee}
-        className="drop-shadow-[0_8px_32px_rgba(0,0,0,0.35)]"
-      />
-    );
-  }
-
   return (
     <TransitionLogo src={logo} alt={logoAlt} className={logoClassName} />
   );
@@ -297,7 +188,6 @@ function CurtainTransition({
   logo,
   logoAlt,
   logoClassName,
-  marquee,
   direction = "up",
 }: {
   phase: TransitionPhase;
@@ -306,7 +196,6 @@ function CurtainTransition({
   logo: string;
   logoAlt: string;
   logoClassName: string;
-  marquee?: string;
   direction?: "up" | "down";
 }) {
   const exiting = phase === "exit";
@@ -329,8 +218,7 @@ function CurtainTransition({
         }}
       >
         <motion.div
-          className={marquee ? "w-full" : undefined}
-          animate={exiting && !marquee ? { scale: 1.02 } : { scale: 1 }}
+          animate={exiting ? { scale: 1.02 } : { scale: 1 }}
           transition={{
             duration: (exiting ? TRANSITION_EXIT_MS : TRANSITION_ENTER_MS) / 1000,
             ease: TRANSITION_EASE,
@@ -340,7 +228,6 @@ function CurtainTransition({
             logo={logo}
             logoAlt={logoAlt}
             logoClassName={logoClassName}
-            marquee={marquee}
           />
         </motion.div>
       </motion.div>
@@ -654,10 +541,6 @@ function VariantLayer({
           direction="down"
         />
       );
-    case "marquee":
-      return (
-        <DesenfrenoTransition phase={phase} backdrop={backdrop} />
-      );
     case "expand":
       return (
         <ExpandTransition
@@ -721,7 +604,7 @@ export function ProjectTransitionOverlay({
   if (!project) return null;
 
   const variant = PROJECT_TRANSITION_VARIANT[slug];
-  if (variant !== "marquee" && variant !== "expand" && !project.logo) return null;
+  if (variant !== "expand" && !project.logo) return null;
   const backdrop = PROJECT_TRANSITION_BACKDROP[slug];
   const logoClassName = logoClassForBackdrop(backdrop, slug);
 

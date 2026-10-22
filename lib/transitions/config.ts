@@ -5,7 +5,6 @@ export type ProjectTransitionVariant =
   | "letterbox" // Hey Bristol — whisper cinema bars + quiet logo settle
   | "curtain" // Kostüme — fashion runway lift
   | "curtainDown" // Reserved — editorial drop from top
-  | "marquee" // El Desenfreno — centered wordmark on black
   | "slices" // Reserved — contact-sheet strips
   | "expand" // Reserved — preview morph from row / hover card
   | "grid" // Reserved — architectural grid reveal
@@ -18,7 +17,6 @@ export const PROJECT_TRANSITION_VARIANT: Record<
   heybristol: "letterbox",
   kostume: "curtain",
   ursulabenavidez: "typographic",
-  desenfreno: "marquee",
   grupofrali: "typographic",
   playlikekids: "letterbox",
 };
@@ -33,7 +31,6 @@ export const PROJECT_TRANSITION_BACKDROP: Record<
   heybristol: "black",
   kostume: "black",
   ursulabenavidez: "white",
-  desenfreno: "black",
   grupofrali: "black",
   playlikekids: "black",
 };

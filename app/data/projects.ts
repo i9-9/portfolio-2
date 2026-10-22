@@ -2,7 +2,6 @@ export type ProjectSlug =
   | "heybristol"
   | "kostume"
   | "ursulabenavidez"
-  | "desenfreno"
   | "grupofrali"
   | "playlikekids";
 
@@ -100,25 +99,6 @@ export const projects: Project[] = [
   },
   {
     id: 4,
-    slug: "desenfreno",
-    year: 2026,
-    name: "El Desenfreno",
-    anchor: "https://eldesenfreno.com",
-    discipline: "graphic",
-    previewImage: "/projects-v2/eldesenfreno.png",
-    previewImageMobile: "/projects-v2/eldesenfreno-mobile.png",
-    previewVideoMobile: "/projects-v2/eldesenfreno-preview-mobile.mp4",
-    previewVideoDesktop: "/projects-v2/eldesenfreno-preview-desktop.mp4",
-    logo: "/project-logos/desenfreno.png",
-    caseStudyHero: "/projects-v2/eldesenfreno.png",
-    caseStudyHeroMobile: "/projects-v2/eldesenfreno-mobile.png",
-    heroWidth: 2880,
-    heroHeight: 1792,
-    heroMobileWidth: 780,
-    heroMobileHeight: 1688,
-  },
-  {
-    id: 5,
     slug: "grupofrali",
     year: 2025,
     name: "Grupo Frali",
@@ -137,7 +117,7 @@ export const projects: Project[] = [
     heroMobileHeight: 1688,
   },
   {
-    id: 6,
+    id: 5,
     slug: "playlikekids",
     year: 2026,
     name: "Play Like Kids",

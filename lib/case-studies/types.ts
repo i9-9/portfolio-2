@@ -15,7 +15,6 @@ export type CaseStudySlug =
   | "heybristol"
   | "kostume"
   | "ursulabenavidez"
-  | "desenfreno"
   | "grupofrali"
   | "playlikekids";
 

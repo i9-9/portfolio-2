@@ -52,23 +52,6 @@ export const CASE_STUDIES: Record<CaseStudySlug, CaseStudyBundle> = {
       body: "Ursula ya tenía resuelta la dirección de diseño; lo que necesitaba era llevarla a la web sin perder su ritmo visual, y poder actualizar sus proyectos sin depender de mí después del lanzamiento. Diseñé y construí el componente de landing desde cero, codeando cada animación a mano para que respondiera a ese mismo ritmo. Pareé Contentful e ISR, así publica proyectos nuevos sin tocar código. Desde que lanzamos, maneja el sitio sola.",
     },
   },
-  desenfreno: {
-    en: {
-      // TODO: Translate to EN
-      headline:
-        "Site for a poetry publisher. Blog, store, and embedded audio previews.",
-      roles: ["UX/UI design", "Development", "E-commerce", "CMS integration"],
-      stack: ["Next.js", "ISR", "Contentful", "Tailwind CSS", "Bandcamp integration"],
-      body: "Independent publisher. Poetry books + sound compilations. Needed editorial site, blog, and store in one place. I integrated Bandcamp so audio previews play on the site instead of redirecting users. I built the blog on Contentful with ISR so they can publish without touching code. One system: store, blog, editorial. Content managed autonomously.",
-    },
-    es: {
-      headline:
-        "Sitio para una editorial de poesía. Blog, tienda y previews de audio embebidos.",
-      roles: ["UX/UI", "Desarrollo", "E-commerce", "Integración CMS"],
-      stack: ["Next.js", "ISR", "Contentful", "Tailwind CSS", "Integración Bandcamp"],
-      body: "El Desenfreno es una editorial independiente que publica poesía y compilados sonoros, y necesitaba un solo sitio que funcionara como editorial, blog y tienda a la vez. Integré Bandcamp directamente para que los previews de audio se reproduzcan ahí mismo, sin mandar al usuario a otra pestaña, y monté el blog sobre Contentful con ISR para que puedan publicar sin depender de mí. El resultado es un sistema único donde tienda, blog y catálogo editorial conviven, con el contenido gestionado por ellos.",
-    },
-  },
   grupofrali: {
     en: {
       // TODO: Translate to EN

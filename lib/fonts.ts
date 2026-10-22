@@ -44,18 +44,3 @@ export const helveticaNowText = localFont({
   fallback: ['Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
   adjustFontFallback: 'Arial',
 })
-
-/** El Desenfreno — Aggie (same face as eldesenfreno.com). */
-export const aggie = localFont({
-  src: [
-    {
-      path: '../public/fonts/Aggie-Regular.otf',
-      weight: '400',
-      style: 'normal',
-    },
-  ],
-  display: 'swap',
-  preload: true,
-  variable: '--font-aggie',
-  fallback: ['Georgia', 'Times New Roman', 'serif'],
-})

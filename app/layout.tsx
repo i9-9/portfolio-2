@@ -5,7 +5,7 @@ import { ClientLayout } from '@/components/ClientLayout'
 import { ThemeProvider } from "@/lib/theme/ThemeContext";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import { Analytics } from "@vercel/analytics/react";
-import { helveticaNow, helveticaNowText, inter, aggie } from "@/lib/fonts";
+import { helveticaNow, helveticaNowText, inter } from "@/lib/fonts";
 
 const siteTitle = 'Ivan Nevares — graphic design & front end development'
 const siteDescription =
@@ -77,7 +77,7 @@ export default function RootLayout({
       lang="es"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${helveticaNow.variable} ${helveticaNowText.variable} ${inter.variable} ${aggie.variable}`}
+      className={`${helveticaNow.variable} ${helveticaNowText.variable} ${inter.variable}`}
     >
       <head>
         <link rel="icon" href="/favicon_v2.ico" />

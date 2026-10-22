@@ -790,43 +790,6 @@ html {
     }
   }
 
-  /** Project transition — full-bleed editorial marquee. */
-  @keyframes transition-marquee-x {
-    from {
-      transform: translate3d(0, 0, 0);
-    }
-    to {
-      transform: translate3d(-50%, 0, 0);
-    }
-  }
-
-  .transition-marquee-viewport {
-    overflow: hidden;
-    width: 100%;
-  }
-
-  .transition-marquee-rail {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-  }
-
-  .transition-marquee-track {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    width: max-content;
-    animation: transition-marquee-x 20s linear infinite;
-    will-change: transform;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .transition-marquee-track {
-      animation: none;
-      transform: none;
-    }
-  }
-
   /** LIVEUP-style mobile menu — clip-path reveal with --ease-out-expo */
   @keyframes mobile-menu-clip-in {
     from {

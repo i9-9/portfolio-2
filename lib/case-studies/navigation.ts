@@ -5,7 +5,6 @@ export const CASE_STUDY_NAV_ORDER: CaseStudySlug[] = [
   "heybristol",
   "kostume",
   "ursulabenavidez",
-  "desenfreno",
   "grupofrali",
   "playlikekids",
 ];
