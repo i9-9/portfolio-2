@@ -12,10 +12,8 @@ import {
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
   contactKickerType,
-  editorialNavMuted,
   editorialNavPrimary,
   editorialNavType,
-  editorialRail,
   editorialTypeBox,
 } from "@/lib/editorial-cta";
 import { Toast } from "@/components/ui/toast";
@@ -33,7 +31,6 @@ import { getLandingLenis } from "@/lib/scroll/lenisStore";
 import { EASE_OUT_EXPO, FOOTER_PARALLAX_TRAVEL, MOBILE_PARALLAX_TRAVEL } from "@/lib/motion/easing";
 import {
 } from "@/lib/motion/clip-reveal";
-import { ArrowRight } from "lucide-react";
 import { PageReveal } from "@/components/splash/PageReveal";
 import { ContactFooterMarquee } from "@/components/portfolio/ContactFooterMarquee";
 import { ScrollProgress } from "@/components/portfolio/ScrollProgress";
@@ -70,9 +67,13 @@ const ContactFormModal = dynamic(
 
 const WOHL_STUDIO_URL = "https://wohl.co/";
 
-/** Contact CTAs — content-sized, base type step, compact pad (not full-width rails). */
-const contactButtonClass =
-  "!w-fit max-w-full justify-start !px-4 !py-2.5 !text-[length:var(--type-0)] lg:!px-5 lg:!py-3";
+/**
+ * Every footer action (socials, mail, message) is the same component: solid
+ * type-box, one type step (--type-nav-link), same pad, content-sized. The
+ * ::after grows the hit area to ≥44px without changing the drawn box.
+ */
+const contactActionClass =
+  "relative w-fit max-w-full justify-start after:absolute after:-inset-x-2 after:-inset-y-[9px] after:content-['']";
 
 export function PortfolioPageInner() {
   const [isContactOpen, setIsContactOpen] = useState(false);
@@ -529,7 +530,7 @@ export function PortfolioPageInner() {
             </motion.div>
 
             <div className="mt-auto flex flex-col gap-[var(--contact-stack-gap)] lg:grid lg:grid-cols-12 lg:items-end lg:gap-x-6 lg:gap-y-0">
-              <div className="flex flex-col gap-[var(--contact-label-gap)] lg:col-span-4">
+              <div className="flex flex-col gap-[var(--contact-label-gap)] lg:col-span-6">
                 <motion.p
                   initial={figmaCapture ? false : { opacity: 0, y: 16 }}
                   animate={contactInView ? { opacity: 1, y: 0 } : {}}
@@ -549,7 +550,7 @@ export function PortfolioPageInner() {
 
                 <nav
                   aria-label={t("contact.socialNav")}
-                  className="grid grid-cols-2 gap-[var(--contact-gap-xs)] lg:grid-cols-4 lg:gap-x-6"
+                  className="flex flex-wrap items-start gap-x-6 gap-y-[var(--contact-gap-xs)]"
                 >
                   {contactSocials.map(({ href, label }, i) => (
                     <motion.a
@@ -564,25 +565,15 @@ export function PortfolioPageInner() {
                         delay: figmaCapture ? 0 : 0.32 + i * 0.04,
                         ease: EASE_OUT_EXPO,
                       }}
-                      className={editorialNavPrimary(
-                        cn(
-                          editorialRail,
-                          "glyph-center group justify-between py-3 lg:py-[0.12em]",
-                        ),
-                        "type",
-                      )}
+                      className={editorialNavPrimary(contactActionClass, "type")}
                     >
                       {label}
-                      <ArrowRight
-                        className="size-4 shrink-0 opacity-70 transition-opacity duration-300 group-hover:opacity-100 lg:size-3.5"
-                        aria-hidden
-                      />
                     </motion.a>
                   ))}
                 </nav>
               </div>
 
-              <div className="flex min-w-0 flex-col gap-[var(--contact-rail-gap)] lg:col-span-5 lg:col-start-8">
+              <div className="flex min-w-0 flex-col gap-[var(--contact-gap-xs)] lg:col-span-4 lg:col-start-9 lg:items-start">
                 <motion.div
                   initial={figmaCapture ? false : { opacity: 0, y: 20 }}
                   animate={
@@ -598,7 +589,7 @@ export function PortfolioPageInner() {
                   <button
                     type="button"
                     onClick={copyEmail}
-                    className={editorialNavMuted(contactButtonClass, "comfortable")}
+                    className={editorialNavPrimary(contactActionClass, "type")}
                     title="ivannevares9@gmail.com"
                   >
                     <span className="truncate">ivannevares9@gmail.com</span>
@@ -620,7 +611,7 @@ export function PortfolioPageInner() {
                   <button
                     type="button"
                     onClick={() => setIsContactOpen(true)}
-                    className={editorialNavPrimary(contactButtonClass, "comfortable")}
+                    className={editorialNavPrimary(contactActionClass, "type")}
                   >
                     {isEn ? "Send a message" : "Enviar mensaje"}
                   </button>
