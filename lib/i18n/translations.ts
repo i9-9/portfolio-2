@@ -8,7 +8,6 @@ export const translations = {
         profile: "Portfolio 2026",
         operation: "Operation: Buenos Aires (AR)",
         time: "Local time",
-        status: "Open to freelance",
       },
       cvDropdown: {
         download: "Download",
@@ -84,7 +83,6 @@ export const translations = {
         profile: "Portfolio 2026",
         operation: "Base: Buenos Aires (AR)",
         time: "Hora local",
-        status: "Disponible para freelance",
       },
       cvDropdown: {
         download: "Descarga",

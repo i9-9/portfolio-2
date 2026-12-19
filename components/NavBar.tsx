@@ -226,9 +226,6 @@ function NavDesktop({
       <p className={cn(NAV_META_CELL, caseStudyOverHero && "invisible")}>
         {t("nav.meta.time")}: {time ?? "--:--"} (ART)
       </p>
-      <p className={cn(NAV_META_CELL, caseStudyOverHero && "invisible")}>
-        {t("nav.meta.status")}
-      </p>
 
       <SplashClipReveal
         live={splashLive}
