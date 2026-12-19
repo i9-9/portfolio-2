@@ -185,8 +185,10 @@ function useBuenosAiresClock() {
 }
 
 const NAV_META_CELL =
-  "col-span-3 min-w-0 truncate font-helveticaNowTextRegular normal-case leading-[1.5] tracking-normal text-muted-foreground text-[length:var(--type-nav-meta)]";
-const NAV_ITEM_CELL = "col-span-3 min-w-0 flex items-center";
+  "col-span-3 row-start-1 min-w-0 truncate font-helveticaNowTextRegular normal-case leading-[1.5] tracking-normal text-muted-foreground text-[length:var(--type-nav-meta)]";
+/** Text sits on the column line; the box padding bleeds outward (never inward). */
+const NAV_BLEED = "-ml-[0.15em]";
+const NAV_ITEM_CELL = "col-span-3 row-start-2 min-w-0 flex items-center";
 const NAV_ITEM_TYPE = cn(
   editorialNavType,
   "!text-[length:var(--type-name-nav)]",
@@ -234,7 +236,9 @@ function NavDesktop({
         active={splashActive}
         className={NAV_ITEM_CELL}
       >
-        {caseStudyOverHero ? <NavBackLink /> : <NavNameLink href={homeHref} />}
+        <div className="flex -ml-[0.095em] items-center text-[length:var(--type-name-nav)] leading-[0]">
+          {caseStudyOverHero ? <NavBackLink /> : <NavNameLink href={homeHref} />}
+        </div>
       </SplashClipReveal>
 
       <div
@@ -244,7 +248,7 @@ function NavDesktop({
         <Link
           href="/#about"
           scroll={false}
-          className={cn(NAV_ITEM_TYPE, "text-foreground hover:bg-foreground hover:text-background")}
+          className={cn(NAV_ITEM_TYPE, NAV_BLEED, "text-foreground hover:bg-foreground hover:text-background")}
         >
           {t("about.title")}
         </Link>
@@ -260,7 +264,7 @@ function NavDesktop({
           onClick={(e) => openContact(e)}
           className={cn(
             NAV_ITEM_TYPE,
-            "w-full bg-[#DFFF4D] !px-[0.5em] text-neutral-950 hover:bg-foreground hover:text-background",
+            "-ml-[0.5em] w-[calc(100%+0.5em)] bg-[#DFFF4D] !px-[0.5em] text-neutral-950 hover:bg-foreground hover:text-background",
           )}
         >
           {t("nav.contact")}
@@ -286,6 +290,7 @@ function NavDesktop({
             aria-label={code === "en" ? "English" : "Español"}
             className={cn(
               NAV_ITEM_TYPE,
+              code === "en" && NAV_BLEED,
               language === code
                 ? "bg-foreground text-background"
                 : "text-muted-foreground hover:text-foreground",
