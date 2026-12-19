@@ -3,10 +3,6 @@ export const translations = {
     nav: {
       cv: "CV",
       mobileMenuTitle: "Main menu",
-      theme: {
-        light: "Dark",
-        dark: "Light",
-      },
       cvDropdown: {
         download: "Download",
         view: "View",
@@ -76,10 +72,6 @@ export const translations = {
     nav: {
       cv: "CV",
       mobileMenuTitle: "Menú principal",
-      theme: {
-        light: "Oscuro",
-        dark: "Claro",
-      },
       cvDropdown: {
         download: "Descarga",
         view: "Ver",

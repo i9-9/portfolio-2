@@ -95,7 +95,7 @@ export function CustomCursor() {
   return (
     <>
       <motion.div
-        className="fixed top-0 left-0 rounded-full pointer-events-none z-[10000] will-change-transform border border-foreground/30 bg-transparent dark:border-white/40"
+        className="fixed top-0 left-0 rounded-full pointer-events-none z-[10000] will-change-transform border border-foreground/30 bg-transparent"
         style={{
           left: ringLeft,
           top: ringTop,
@@ -106,7 +106,7 @@ export function CustomCursor() {
         }}
       />
       <motion.div
-        className="fixed top-0 left-0 rounded-full pointer-events-none z-[10001] will-change-transform bg-foreground dark:bg-white"
+        className="fixed top-0 left-0 rounded-full pointer-events-none z-[10001] will-change-transform bg-foreground"
         style={{
           left: dotLeft,
           top: dotTop,

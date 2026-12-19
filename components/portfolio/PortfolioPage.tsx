@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { V2ContentMode } from "./PortfolioPageInner";
 
 const PortfolioPageInner = dynamic(
   () =>
@@ -16,8 +15,6 @@ const PortfolioPageInner = dynamic(
   },
 );
 
-export type { V2ContentMode };
-
-export function PortfolioPage({ v2Mode = "web" }: { v2Mode?: V2ContentMode }) {
-  return <PortfolioPageInner v2Mode={v2Mode} />;
+export function PortfolioPage() {
+  return <PortfolioPageInner />;
 }

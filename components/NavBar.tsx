@@ -11,13 +11,10 @@ import {
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
-  AnimatePresence,
   motion,
   useReducedMotion,
 } from 'framer-motion';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
-import { useTheme } from '@/lib/theme/ThemeContext';
-import { useGrid } from '@/lib/grid/GridContext';
 import { useSplashHandoff } from '@/lib/splash/SplashHandoffContext';
 import {
   Sheet,
@@ -94,7 +91,7 @@ function NavBackLink() {
 /** Shared shell — divider lives in `.nav-shell` CSS, not Tailwind border classes */
 const NAV_SHELL_BASE = "fixed top-0 left-0 right-0 z-[100] nav-shell";
 const NAV_SHELL_CLASS = cn(NAV_SHELL_BASE, "bg-background");
-const MOBILE_MENU_INVERTED = "mobile-menu-inverted text-foreground";
+const MOBILE_MENU_INVERTED = "text-foreground";
 
 const navLabel = cn(
   editorialNavType,
@@ -223,65 +220,6 @@ function NavAbacusList({
   );
 }
 
-const THEME_LABEL_DURATION = 0.2;
-
-function canUseThemeViewTransition() {
-  return (
-    typeof document !== "undefined" &&
-    typeof (
-      document as Document & { startViewTransition?: unknown }
-    ).startViewTransition === "function" &&
-    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
-/** Theme control — page dissolve + vertical clip on the label (editorial type swap). */
-function ThemeToggle({
-  className,
-  prefersReducedMotion,
-}: {
-  className?: string;
-  prefersReducedMotion: boolean;
-}) {
-  const { theme, toggleTheme } = useTheme();
-  const { t } = useLanguage();
-  const label = t(`nav.theme.${theme}`);
-  // Default to VT/CSS path for SSR hydration; Framer only if VT is unavailable.
-  const [useFramerClip, setUseFramerClip] = useState(false);
-
-  useEffect(() => {
-    setUseFramerClip(!prefersReducedMotion && !canUseThemeViewTransition());
-  }, [prefersReducedMotion]);
-
-  return (
-    <button
-      type="button"
-      onClick={() => toggleTheme()}
-      className={className}
-      aria-label={label}
-    >
-      {useFramerClip ? (
-        <span className="relative inline-grid overflow-hidden">
-          <AnimatePresence mode="sync" initial={false}>
-            <motion.span
-              key={label}
-              className="col-start-1 row-start-1 inline-block"
-              initial={{ clipPath: "inset(100% 0 0 0)" }}
-              animate={{ clipPath: "inset(0% 0 0 0)" }}
-              exit={{ clipPath: "inset(0 0 100% 0)" }}
-              transition={{ duration: THEME_LABEL_DURATION, ease: EASE_OUT_EXPO }}
-            >
-              {label}
-            </motion.span>
-          </AnimatePresence>
-        </span>
-      ) : (
-        <span className="theme-toggle-label inline-block">{label}</span>
-      )}
-    </button>
-  );
-}
-
 /** Mobile language row — En · Es as one control (desktop uses separate abacus items). */
 function LanguageToggle({ isMobile = false }: { isMobile?: boolean }) {
   const { language, setLanguage } = useLanguage();
@@ -364,17 +302,13 @@ function NavBarFallback() {
 
 function NavBarInner() {
   const { language, setLanguage, t } = useLanguage();
-  const { theme } = useTheme();
-  const { isGridVisible, toggleGrid } = useGrid();
   const { handoff: splashHandoff } = useSplashHandoff();
   const reducedMotion = useReducedMotion();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [mounted, setMounted] = useState(false);
   const [caseStudyScrollY, setCaseStudyScrollY] = useState(0);
   const [caseStudyHeroH, setCaseStudyHeroH] = useState(0);
-  useEffect(() => setMounted(true), []);
 
   const isCaseStudy = pathname.startsWith("/work/");
   /** Over full-bleed video/hero — Volver box; past it — normal nav. */
@@ -434,19 +368,7 @@ function NavBarInner() {
 
   const waitsForSplash = pathname === '/';
 
-  /** Avoid hydration mismatch: pathname from usePathname can differ SSR vs first client paint for shared layout. */
-  const isV2 =
-    mounted &&
-    (pathname === '/' ||
-      pathname === '/v2' ||
-      pathname.startsWith('/v2/'));
-  const v2Graphic = mounted && searchParams.get('mode') === 'graphic';
-  const portfolioHome = '/';
-  const homeHref = portfolioHome;
-  const v2WebHref = portfolioHome;
-  const v2GraphicHref = `${portfolioHome}?mode=graphic`;
-  const v2WebActive =
-    mounted && (pathname === '/' || pathname === '/v2') && !v2Graphic;
+  const homeHref = '/';
 
   const lineVariants = {
     hidden: { scaleX: reducedMotion ? 1 : 0 },
@@ -477,45 +399,6 @@ function NavBarInner() {
   }) => {
     const abacus = !isMobile;
 
-    /** Mode filters — own abacus so Web/Graphic active never steals the language pill. */
-    const filterEntries: NavEntry[] = [];
-    if (isV2) {
-      filterEntries.push({
-        key: 'web',
-        active: v2WebActive,
-        node: (
-          <Link
-            href={v2WebHref}
-            onClick={() => onMobileClose?.()}
-            className={
-              abacus
-                ? navAbacusLinkClass()
-                : navLinkClass(v2WebActive, isMobile)
-            }
-          >
-            {t('work.filterWeb')}
-          </Link>
-        ),
-      });
-      filterEntries.push({
-        key: 'graphic',
-        active: v2Graphic,
-        node: (
-          <Link
-            href={v2GraphicHref}
-            onClick={() => onMobileClose?.()}
-            className={
-              abacus
-                ? navAbacusLinkClass()
-                : navLinkClass(v2Graphic, isMobile)
-            }
-          >
-            {t('work.filterGraphic')}
-          </Link>
-        ),
-      });
-    }
-
     const utilityItems = [
       ...(NAV_SHOW_CV
         ? [
@@ -538,7 +421,7 @@ function NavBarInner() {
                   >
                     {t('nav.cv')}
                   </button>
-                  <div className="absolute top-full right-0 mt-2 w-36 border border-border bg-background shadow-[0_8px_24px_-8px_rgba(0,0,0,0.12)] opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55)]">
+                  <div className="absolute top-full right-0 mt-2 w-36 border border-border bg-background shadow-[0_8px_24px_-8px_rgba(0,0,0,0.12)] opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
                     <div className="py-1">
                       <a
                         href={`/CV_Ivan_Nevares_${language.toUpperCase()}.pdf`}
@@ -562,16 +445,6 @@ function NavBarInner() {
             },
           ]
         : []),
-      {
-        id: 'theme',
-        active: false,
-        element: (
-          <ThemeToggle
-            prefersReducedMotion={!!reducedMotion}
-            className={abacus ? navAbacusLinkClass() : navLinkClass(false, isMobile)}
-          />
-        ),
-      },
       ...(abacus
         ? [
             {
@@ -606,29 +479,6 @@ function NavBarInner() {
               element: <LanguageToggle isMobile={isMobile} />,
             },
           ]),
-      {
-        id: 'grid',
-        // Toggle — light gray fill when on; not the abacus pill.
-        active: false,
-        element: (
-          <button
-            type="button"
-            onClick={toggleGrid}
-            aria-pressed={isGridVisible}
-            className={
-              abacus
-                ? navAbacusLinkClass(
-                    isGridVisible
-                      ? "bg-foreground/10 text-foreground hover:bg-foreground/20"
-                      : undefined,
-                  )
-                : navLinkClass(isGridVisible, isMobile)
-            }
-          >
-            Grid
-          </button>
-        ),
-      },
     ];
 
     const utilityEntries: NavEntry[] = utilityItems.map((item) => ({
@@ -637,8 +487,7 @@ function NavBarInner() {
       active: item.active,
     }));
 
-    const entries = [...filterEntries, ...utilityEntries];
-    const utilityStart = filterEntries.length;
+    const entries = utilityEntries;
 
     if (isMobile) {
       const mobileChildren: ReactNode[] = [
@@ -650,17 +499,7 @@ function NavBarInner() {
         />,
       ];
 
-      entries.forEach((entry, i) => {
-        if (i === utilityStart && utilityStart > 0) {
-          mobileChildren.push(
-            <motion.div
-              key="menu-line-divider"
-              className="my-4 h-px w-full origin-left bg-border"
-              variants={lineVariants}
-              aria-hidden
-            />,
-          );
-        }
+      entries.forEach((entry) => {
         mobileChildren.push(
           <ClipRevealItem
             key={entry.key}
@@ -686,19 +525,10 @@ function NavBarInner() {
       );
     }
 
-    const filterMeasureKey = `${v2WebActive}-${v2Graphic}-${t('work.filterWeb')}-${t('work.filterGraphic')}`;
-    const utilityMeasureKey = `${theme}-${language}-${isGridVisible}-${t(`nav.theme.${theme}`)}`;
+    const utilityMeasureKey = `${language}`;
 
     return (
       <div className="flex flex-row items-center gap-1">
-        {filterEntries.length > 0 && (
-          <NavAbacusList
-            entries={filterEntries}
-            measureKey={filterMeasureKey}
-            reducedMotion={reducedMotion}
-            edgeEnd={false}
-          />
-        )}
         <NavAbacusList
           entries={utilityEntries}
           measureKey={utilityMeasureKey}
@@ -708,11 +538,11 @@ function NavBarInner() {
     );
   };
 
-  const mobileEntryCount = (isV2 ? 2 : 0) + 3 + (NAV_SHOW_CV ? 1 : 0);
+  const mobileEntryCount = 1 + (NAV_SHOW_CV ? 1 : 0);
   const mobileFooterStartDelay = reducedMotion
     ? 0
     : MOBILE_MENU_CONTENT_DELAY +
-      (1 + (isV2 ? 1 : 0) + mobileEntryCount) * MOBILE_MENU_ITEM_STAGGER;
+      (1 + mobileEntryCount) * MOBILE_MENU_ITEM_STAGGER;
 
   const footerContainerVariants = mobileMenuContainerVariants(mobileFooterStartDelay);
 

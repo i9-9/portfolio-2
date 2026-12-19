@@ -9,7 +9,6 @@ import {
   useScroll,
   useTransform,
 } from "framer-motion";
-import { getProjectBySlug } from "@/app/data/projects";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
   contactKickerType,
@@ -33,10 +32,6 @@ import {
 import { getLandingLenis } from "@/lib/scroll/lenisStore";
 import { EASE_OUT_EXPO, FOOTER_PARALLAX_TRAVEL, MOBILE_PARALLAX_TRAVEL } from "@/lib/motion/easing";
 import {
-  heroRevealIndex,
-  SplashClipReveal,
-  SPLASH_NAV_ITEMS_LG,
-  SPLASH_NAV_ITEMS_SM,
 } from "@/lib/motion/clip-reveal";
 import { ArrowRight } from "lucide-react";
 import { PageReveal } from "@/components/splash/PageReveal";
@@ -44,27 +39,8 @@ import { ContactFooterMarquee } from "@/components/portfolio/ContactFooterMarque
 import { ScrollProgress } from "@/components/portfolio/ScrollProgress";
 import { CustomCursor } from "@/components/portfolio/CustomCursor";
 import { AnimatedLine } from "@/components/portfolio/AnimatedLine";
-import { ProjectRow } from "@/components/portfolio/ProjectRow";
-import { PROJECT_ROWS } from "@/components/portfolio/projectRows";
 
 const GeometricFlowCard = lazy(() => import("@/components/GeometricFlowCard"));
-
-function HeroHalftoneFallback({ className }: { className?: string }) {
-  return (
-    <div
-      className={cn(
-        "pointer-events-none absolute inset-0 z-0 overflow-hidden",
-        className,
-      )}
-      aria-hidden
-      style={{
-        backgroundImage:
-          "radial-gradient(circle at center, hsl(var(--foreground) / 0.16) 1.1px, transparent 1.2px)",
-        backgroundSize: "17px 17px",
-      }}
-    />
-  );
-}
 
 function GraphicHeroFallback({ className }: { className?: string }) {
   return (
@@ -72,21 +48,12 @@ function GraphicHeroFallback({ className }: { className?: string }) {
       className={cn(
         "pointer-events-none absolute inset-0 z-0 overflow-hidden",
         "bg-[linear-gradient(165deg,rgb(245_245_245/0.9)_0%,rgb(235_235_235/0.95)_40%,rgb(228_228_228/1)_100%)]",
-        "dark:bg-[linear-gradient(165deg,rgb(24_24_24/1)_0%,rgb(28_28_28/1)_45%,rgb(32_32_32/1)_100%)]",
         className,
       )}
       aria-hidden
     />
   );
 }
-
-const HeroHalftoneP5 = dynamic(
-  () => import("@/components/HeroHalftoneP5").then((m) => ({ default: m.HeroHalftoneP5 })),
-  {
-    ssr: false,
-    loading: () => <HeroHalftoneFallback className="pointer-events-none z-0" />,
-  },
-);
 
 const GraphicDesktopHero = dynamic(
   () =>
@@ -101,15 +68,13 @@ const ContactFormModal = dynamic(
   { ssr: false },
 );
 
-export type V2ContentMode = "web" | "graphic";
-
 const WOHL_STUDIO_URL = "https://wohl.co/";
 
-/** Work-list dividers — slower than nav so the L→R draw reads clearly. */
-const WORK_LINE_DURATION = 2.35;
-const WORK_LINE_STAGGER = 0.22;
+/** Contact CTAs — content-sized, base type step, compact pad (not full-width rails). */
+const contactButtonClass =
+  "!w-fit max-w-full justify-start !px-4 !py-2.5 !text-[length:var(--type-0)] lg:!px-5 lg:!py-3";
 
-export function PortfolioPageInner({ v2Mode = "web" }: { v2Mode?: V2ContentMode }) {
+export function PortfolioPageInner() {
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [contactModalLoaded, setContactModalLoaded] = useState(false);
   const [showToast, setShowToast] = useState(false);
@@ -120,13 +85,10 @@ export function PortfolioPageInner({ v2Mode = "web" }: { v2Mode?: V2ContentMode 
     if (isContactOpen) setContactModalLoaded(true);
   }, [isContactOpen]);
 
-  const showGraphicDesktopHero = v2Mode === "graphic";
   const heroReduced = useReducedMotion();
   const {
-    handoff: splashHandoff,
     notifyHeroVisualReady,
   } = useSplashHandoff();
-  const heroLive = splashHandoff || !!heroReduced;
 
   /**
    * During first-visit splash: mount p5/graphic under the overlay so the loader
@@ -178,18 +140,6 @@ export function PortfolioPageInner({ v2Mode = "web" }: { v2Mode?: V2ContentMode 
     };
   }, [heroReduced, notifyHeroVisualReady]);
 
-  /** Static fallbacks still count as hero-ready for the splash gate. */
-  useEffect(() => {
-    if (!heavyVisualsReady) return;
-    if (showGraphicDesktopHero) return;
-    if (heroReduced) notifyHeroVisualReady();
-  }, [
-    heavyVisualsReady,
-    showGraphicDesktopHero,
-    heroReduced,
-    notifyHeroVisualReady,
-  ]);
-
   // /#contact from case study CTA — scroll once #contact is mounted, open modal
   useEffect(() => {
     let cancelScroll: (() => void) | undefined;
@@ -220,17 +170,6 @@ export function PortfolioPageInner({ v2Mode = "web" }: { v2Mode?: V2ContentMode 
     };
   }, []);
 
-  const [isLgNav, setIsLgNav] = useState(true);
-  useLayoutEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const update = () => setIsLgNav(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-
-  const splashNavItemCount = isLgNav ? SPLASH_NAV_ITEMS_LG : SPLASH_NAV_ITEMS_SM;
-
   /** Detect mobile for reduced parallax travel distance */
   const [isMobile, setIsMobile] = useState(false);
   useLayoutEffect(() => {
@@ -251,27 +190,21 @@ export function PortfolioPageInner({ v2Mode = "web" }: { v2Mode?: V2ContentMode 
     { href: "https://dribbble.com/i9i9", label: "Dribbble" },
   ] as const;
 
-  const workRef = useRef(null);
   const aboutRef = useRef(null);
   const contactRef = useRef<HTMLElement | null>(null);
   const marqueeBandRef = useRef<HTMLDivElement | null>(null);
   const marqueeAnchorRef = useRef<HTMLDivElement | null>(null);
-  const sep1Ref = useRef(null);
   const sep2Ref = useRef(null);
   const sep3Ref = useRef(null);
   const [marqueePinned, setMarqueePinned] = useState(false);
 
   const figmaCapture = isFigmaCapture();
-  const workInViewRaw = useInView(workRef, { once: true, amount: 0.2 });
   const aboutInViewRaw = useInView(aboutRef, { once: true, margin: "-10%" });
   const contactInViewRaw = useInView(contactRef, { once: true, margin: "-10%" });
-  const sep1InViewRaw = useInView(sep1Ref, { once: true, margin: "-5%" });
   const sep2InViewRaw = useInView(sep2Ref, { once: true, margin: "-5%" });
   const sep3InViewRaw = useInView(sep3Ref, { once: true, margin: "-5%" });
-  const workInView = figmaCapture || workInViewRaw;
   const aboutInView = figmaCapture || aboutInViewRaw;
   const contactInView = figmaCapture || contactInViewRaw;
-  const sep1InView = figmaCapture || sep1InViewRaw;
   const sep2InView = figmaCapture || sep2InViewRaw;
   const sep3InView = figmaCapture || sep3InViewRaw;
 
@@ -358,21 +291,7 @@ export function PortfolioPageInner({ v2Mode = "web" }: { v2Mode?: V2ContentMode 
    * on mobile (-50%) for better performance. Forces GPU acceleration via
    * translate3d. Scroll-locked: no spring, no ease — smoothing comes from Lenis.
    */
-  const { scrollYProgress: workProgress } = useScroll({
-    target: workRef,
-    offset: ["start end", "end end"],
-  });
   const parallaxTravel = isMobile ? MOBILE_PARALLAX_TRAVEL : FOOTER_PARALLAX_TRAVEL;
-  const workParallaxY = useTransform(
-    workProgress,
-    [0, 1],
-    [parallaxTravel, "0%"],
-  );
-  // Convert to translate3d for GPU acceleration
-  const workTransform = useTransform(
-    workParallaxY,
-    (y) => `translate3d(0, ${y}, 0)`
-  );
 
   /**
    * About section parallax — optimized for all devices. Uses reduced travel
@@ -434,103 +353,12 @@ export function PortfolioPageInner({ v2Mode = "web" }: { v2Mode?: V2ContentMode 
       <CustomCursor />
 
       <section className="hero-band relative isolate flex flex-col overflow-hidden px-layout">
-        {showGraphicDesktopHero ? (
-          heavyVisualsReady ? (
-            <GraphicDesktopHero onReady={notifyHeroVisualReady} />
-          ) : (
-            <GraphicHeroFallback />
-          )
-        ) : heavyVisualsReady && !heroReduced ? (
-          <HeroHalftoneP5
-            className="pointer-events-none z-0"
-            onReady={notifyHeroVisualReady}
-          />
+        {heavyVisualsReady ? (
+          <GraphicDesktopHero onReady={notifyHeroVisualReady} />
         ) : (
-          <HeroHalftoneFallback />
-        )}
-        {!showGraphicDesktopHero && (
-          <div className="relative z-30">
-            <h1 className="hero-title-stack font-helveticaNowDisplayBold text-name-hero tracking-[-0.02em] !text-[min(var(--type-name-hero),calc((100vw-2rem)/5.75))]">
-              <SplashClipReveal
-                live={heroLive}
-                index={heroRevealIndex(splashNavItemCount, 0)}
-                reduced={heroReduced}
-              >
-                <span className="hero-name glyph-center optical-edge-start whitespace-nowrap bg-foreground pl-[0.08em] pr-[0.02em] py-[0.12em] text-background">
-                  Ivan Nevares
-                </span>
-              </SplashClipReveal>
-              <SplashClipReveal
-                live={heroLive}
-                index={heroRevealIndex(splashNavItemCount, 1)}
-                reduced={heroReduced}
-              >
-                <span className="text-hero-subtitle glyph-center bg-foreground pl-[0.08em] pr-[0.02em] py-[0.12em] text-background font-helveticaNowTextRegular tracking-normal">
-                  {t("hero.subtitle")}
-                </span>
-              </SplashClipReveal>
-            </h1>
-          </div>
+          <GraphicHeroFallback />
         )}
       </section>
-
-      <div ref={sep1Ref}>
-        <AnimatedLine inView={sep1InView} />
-      </div>
-
-      {v2Mode === "web" ? (
-        <section id="work" ref={workRef} className="relative overflow-hidden">
-          <motion.div
-            style={heroReduced ? undefined : { transform: workTransform }}
-            className="px-layout py-36 lg:py-28"
-          >
-            <motion.p
-              initial={figmaCapture ? false : { opacity: 0 }}
-              animate={workInView ? { opacity: 1 } : { opacity: 0 }}
-              transition={{
-                duration: figmaCapture ? 0 : 0.85,
-                ease: EASE_OUT_EXPO,
-              }}
-              className={cn(
-                editorialNavType,
-                "glyph-center mb-6 inline-block bg-foreground pl-[0.08em] pr-[0.02em] py-[0.15em] text-background",
-              )}
-            >
-              {t("work.title")}
-            </motion.p>
-
-            <div>
-              {PROJECT_ROWS.map(
-                ({ key, metricEn, metricEs }, i) => {
-                  const project = getProjectBySlug(key);
-                  if (!project) return null;
-                  return (
-                    <div key={key}>
-                      {i > 0 ? (
-                        <AnimatedLine
-                          inView={workInView}
-                          delay={(i - 1) * WORK_LINE_STAGGER}
-                          duration={WORK_LINE_DURATION}
-                        />
-                      ) : null}
-                      <ProjectRow
-                        slug={key}
-                        index={i + 1}
-                        name={project.name}
-                        category={t(`work.${key}.title` as Parameters<typeof t>[0])}
-                        metric={isEn ? metricEn : metricEs}
-                        year={project.year}
-                        delay={i * 0.06}
-                        inView={workInView}
-                      />
-                    </div>
-                  );
-                },
-              )}
-            </div>
-          </motion.div>
-        </section>
-      ) : null}
 
       <div ref={sep2Ref}>
         <AnimatedLine inView={sep2InView} />
@@ -647,11 +475,6 @@ export function PortfolioPageInner({ v2Mode = "web" }: { v2Mode?: V2ContentMode 
         ref={contactRef}
         className="relative flex min-h-[calc(100dvh-var(--nav-height))] flex-col overflow-hidden bg-background pb-[var(--contact-marquee-h)]"
       >
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.17] [background-image:radial-gradient(circle_at_center,rgb(128_128_128/0.35)_1px,transparent_1px)] [background-size:13px_13px] dark:opacity-[0.12] dark:[background-image:radial-gradient(circle_at_center,rgb(255_255_255/0.12)_1px,transparent_1px)]"
-          aria-hidden
-        />
-
         <motion.div
           style={heroReduced ? undefined : { transform: footerTransform }}
           className="relative z-[1] flex flex-1 flex-col"
@@ -775,7 +598,7 @@ export function PortfolioPageInner({ v2Mode = "web" }: { v2Mode?: V2ContentMode 
                   <button
                     type="button"
                     onClick={copyEmail}
-                    className={editorialNavMuted(editorialRail, "comfortable")}
+                    className={editorialNavMuted(contactButtonClass, "comfortable")}
                     title="ivannevares9@gmail.com"
                   >
                     <span className="truncate">ivannevares9@gmail.com</span>
@@ -797,7 +620,7 @@ export function PortfolioPageInner({ v2Mode = "web" }: { v2Mode?: V2ContentMode 
                   <button
                     type="button"
                     onClick={() => setIsContactOpen(true)}
-                    className={editorialNavPrimary(editorialRail, "comfortable")}
+                    className={editorialNavPrimary(contactButtonClass, "comfortable")}
                   >
                     {isEn ? "Send a message" : "Enviar mensaje"}
                   </button>

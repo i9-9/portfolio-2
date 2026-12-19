@@ -456,7 +456,7 @@ export function GraphicDesktopHero({
             aria-labelledby="graphic-block-title"
           >
             {/* Window chrome — same traffic lights as thumbnail cards */}
-            <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border/60 bg-muted/50 px-2 dark:bg-muted/30">
+            <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border/60 bg-muted/50 px-2">
               <button
                 type="button"
                 className="group flex size-5 items-center justify-center"
@@ -586,12 +586,11 @@ export function GraphicDesktopHero({
         className={cn(
           "pointer-events-auto absolute inset-0 z-10 overflow-hidden",
           "bg-[linear-gradient(165deg,rgb(245_245_245/0.9)_0%,rgb(235_235_235/0.95)_40%,rgb(228_228_228/1)_100%)]",
-          "dark:bg-[linear-gradient(165deg,rgb(24_24_24/1)_0%,rgb(28_28_28/1)_45%,rgb(32_32_32/1)_100%)]",
           className,
         )}
       >
         <div
-          className="pointer-events-none absolute inset-0 opacity-[0.35] dark:opacity-[0.2]"
+          className="pointer-events-none absolute inset-0 opacity-[0.35]"
           style={{
             backgroundImage:
               "radial-gradient(circle at center, rgb(128 128 128 / 0.22) 1px, transparent 1px)",
@@ -620,11 +619,11 @@ export function GraphicDesktopHero({
               <div
                 className={cn(
                   "cursor-grab overflow-hidden rounded-lg border border-border/70 bg-card shadow-[0_12px_40px_-12px_rgba(0,0,0,0.35)]",
-                  "ring-1 ring-inset ring-white/30 dark:shadow-[0_16px_48px_-16px_rgba(0,0,0,0.85)] dark:ring-white/[0.06]",
+                  "ring-1 ring-inset ring-white/30 ",
                   "active:cursor-grabbing",
                 )}
               >
-                <div className="flex h-6 shrink-0 cursor-grab items-center gap-1 border-b border-border/60 bg-muted/50 px-1.5 dark:bg-muted/30">
+                <div className="flex h-6 shrink-0 cursor-grab items-center gap-1 border-b border-border/60 bg-muted/50 px-1.5">
                   <span className="size-2 rounded-full bg-[#ff5f57]/90" />
                   <span className="size-2 rounded-full bg-[#febc2e]/90" />
                   <span className="size-2 rounded-full bg-[#28c840]/90" />

@@ -2,7 +2,6 @@ import './globals.css'
 import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
 import { ClientLayout } from '@/components/ClientLayout'
-import { ThemeProvider } from "@/lib/theme/ThemeContext";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import { Analytics } from "@vercel/analytics/react";
 import { helveticaNow, helveticaNowText, inter } from "@/lib/fonts";
@@ -15,10 +14,8 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#fafafa' },
-    { media: '(prefers-color-scheme: dark)', color: '#141414' },
-  ],
+  themeColor: '#fafafa',
+  colorScheme: 'light',
 }
 
 export const metadata: Metadata = {
@@ -93,13 +90,11 @@ export default function RootLayout({
           src="https://mcp.figma.com/mcp/html-to-design/capture.js"
           strategy="beforeInteractive"
         />
-        <ThemeProvider>
-          <LanguageProvider>
-            <ClientLayout>
-              {children}
-            </ClientLayout>
-          </LanguageProvider>
-        </ThemeProvider>
+        <LanguageProvider>
+          <ClientLayout>
+            {children}
+          </ClientLayout>
+        </LanguageProvider>
         <Analytics />
       </body>
     </html>
