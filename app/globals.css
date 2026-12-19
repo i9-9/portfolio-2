@@ -72,6 +72,7 @@
     --grid-row: var(--space-16);
     --grid-spec-margin: calc(var(--space-unit) * 20); /* 80px — specbook annotation */
     --nav-height: var(--grid-row);
+    --nav-height-desktop: var(--space-12); /* 48px — slim two-row nav */
     /*
      * Contact footer — φ spacing ladder (unit u = 1rem).
      * Steps: u/φ² · u/φ · u · uφ · uφ² · uφ³
@@ -356,8 +357,11 @@
   --type-nav-meta: calc(var(--type-micro) * 0.9);
   align-content: center;
   align-items: center;
-  row-gap: var(--space-1);
+  row-gap: 0.125rem;
   box-sizing: border-box;
+}
+@media (min-width: 1024px) {
+  :root { --nav-height: var(--nav-height-desktop); }
 }
 
 @media (min-width: 1024px) {
