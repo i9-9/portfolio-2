@@ -49,6 +49,11 @@ function dgThumbSrc(filename: string): string {
   return `/dg/thumbs/${encodeURIComponent(displayName(filename))}.jpg`;
 }
 
+/** Lightbox asset — pre-resized (long edge ≤1800px) via `npm run thumbs:dg`. */
+function dgViewSrc(filename: string): string {
+  return `/dg/view/${encodeURIComponent(filename)}`;
+}
+
 function dgFullSrc(filename: string): string {
   return `/dg/${encodeURIComponent(filename)}`;
 }
@@ -61,8 +66,15 @@ export function GraphicDesktopHero({
   onReady?: () => void;
 }) {
   const [images, setImages] = useState<string[]>([]);
-  const [offset, setOffset] = useState<Record<string, { dx: number; dy: number }>>({});
-  const [zBoost, setZBoost] = useState<Record<string, number>>({});
+  /**
+   * Card drag state lives in refs and is written straight to the DOM
+   * (transform / z-index): dragging never re-renders React, so it follows the
+   * pointer at the display's frame rate.
+   */
+  const offsetRef = useRef<Record<string, { dx: number; dy: number }>>({});
+  const zRef = useRef<Record<string, number>>({});
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const dragRaf = useRef(0);
   const [openFile, setOpenFile] = useState<string | null>(null);
   /** The previously viewed asset — shown small to the left of the current one. */
   const [prevFile, setPrevFile] = useState<string | null>(null);
@@ -78,6 +90,27 @@ export function GraphicDesktopHero({
   /** +/-1 for image crossfade slide direction after keyboard or button navigation */
   const navDirRef = useRef(1);
 
+  /** Swipe feedback written straight to the DOM — no React render per pointermove. */
+  const applySwipe = useCallback((x: number, y: number, animated: boolean) => {
+    swipeXRef.current = x;
+    swipeYRef.current = y;
+    const layer = swipeLayerRef.current;
+    const shell = swipeShellRef.current;
+    if (layer) {
+      layer.style.transition = animated
+        ? "transform 0.45s cubic-bezier(0.32, 0.72, 0, 1)"
+        : "none";
+      layer.style.transform = x || y ? `translate3d(${x}px, ${y}px, 0)` : "";
+    }
+    if (shell) {
+      shell.style.transition = animated
+        ? "opacity 0.3s cubic-bezier(0.32, 0.72, 0, 1)"
+        : "none";
+      shell.style.opacity =
+        y > 0 ? String(Math.max(0.4, 1 - y / (window.innerHeight * 0.6))) : "1";
+    }
+  }, []);
+
   /**
    * Manual FLIP (First-Last-Invert-Play) for the "open" transition: the
    * clicked card never moves — instead the fullscreen image is momentarily
@@ -92,8 +125,10 @@ export function GraphicDesktopHero({
   const openTrigger = useRef<"click" | "nav">("click");
 
   /** Viewer swipe state */
-  const [viewerSwipeX, setViewerSwipeX] = useState(0);
-  const [viewerSwipeY, setViewerSwipeY] = useState(0);
+  const swipeLayerRef = useRef<HTMLDivElement | null>(null);
+  const swipeShellRef = useRef<HTMLDivElement | null>(null);
+  const swipeXRef = useRef(0);
+  const swipeYRef = useRef(0);
   const viewerSwipeStart = useRef<{ x: number; y: number; time: number } | null>(null);
   const viewerSwiping = useRef(false);
   const viewerSwipeDirection = useRef<"horizontal" | "vertical" | null>(null);
@@ -116,6 +151,36 @@ export function GraphicDesktopHero({
       cancelled = true;
     };
   }, []);
+
+  /**
+   * Warm the lightbox assets once the desktop is idle (3 MB total after the
+   * resize), and decode them off the main thread, so opening a card or
+   * stepping with the arrows never waits on the network or a big decode.
+   */
+  useEffect(() => {
+    if (!images.length) return;
+    let cancelled = false;
+    const keep: HTMLImageElement[] = [];
+    const warm = () => {
+      images.forEach((name, i) => {
+        window.setTimeout(() => {
+          if (cancelled) return;
+          const img = new Image();
+          img.decoding = "async";
+          img.src = dgViewSrc(name);
+          void img.decode?.().catch(() => {});
+          keep.push(img);
+        }, i * 120);
+      });
+    };
+    const ric = window.requestIdleCallback?.bind(window);
+    const id = ric ? ric(warm, { timeout: 2500 }) : window.setTimeout(warm, 800);
+    return () => {
+      cancelled = true;
+      if (ric) window.cancelIdleCallback?.(id);
+      else window.clearTimeout(id);
+    };
+  }, [images]);
 
   const goAdjacent = useCallback((delta: number) => {
     openTrigger.current = "nav";
@@ -140,8 +205,7 @@ export function GraphicDesktopHero({
     document.body.style.overflow = "hidden";
     
     // Reset swipe state when image changes
-    setViewerSwipeX(0);
-    setViewerSwipeY(0);
+    applySwipe(0, 0, false);
     viewerSwipeStart.current = null;
     viewerSwiping.current = false;
     viewerSwipeDirection.current = null;
@@ -174,7 +238,7 @@ export function GraphicDesktopHero({
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
-  }, [openFile, goAdjacent]);
+  }, [openFile, goAdjacent, applySwipe]);
 
   useLayoutEffect(() => {
     if (!openFile) return;
@@ -224,6 +288,14 @@ export function GraphicDesktopHero({
     });
   }, [images]);
 
+  const paintCard = useCallback((name: string) => {
+    const el = cardRefs.current[name];
+    if (!el) return;
+    const o = offsetRef.current[name] ?? { dx: 0, dy: 0 };
+    const rot = el.dataset.rot ?? "0";
+    el.style.transform = `translate3d(${o.dx}px, ${o.dy}px, 0) rotate(${rot}deg)`;
+  }, []);
+
   const onPointerMove = useCallback((e: PointerEvent) => {
     const inter = interaction.current;
 
@@ -234,7 +306,9 @@ export function GraphicDesktopHero({
         inter.isDrag = true;
         dragging.current = inter.name;
         zCounter.current += 1;
-        setZBoost((z) => ({ ...z, [inter.name]: zCounter.current }));
+        zRef.current[inter.name] = zCounter.current;
+        const el = cardRefs.current[inter.name];
+        if (el) el.style.zIndex = String(zCounter.current + Number(el.dataset.baseZ ?? 0));
         lastPtr.current = { x: e.clientX, y: e.clientY };
       }
       return;
@@ -245,11 +319,16 @@ export function GraphicDesktopHero({
     const pdx = e.clientX - lastPtr.current.x;
     const pdy = e.clientY - lastPtr.current.y;
     lastPtr.current = { x: e.clientX, y: e.clientY };
-    setOffset((prev) => {
-      const cur = prev[id] ?? { dx: 0, dy: 0 };
-      return { ...prev, [id]: { dx: cur.dx + pdx, dy: cur.dy + pdy } };
-    });
-  }, []);
+    const cur = offsetRef.current[id] ?? { dx: 0, dy: 0 };
+    offsetRef.current[id] = { dx: cur.dx + pdx, dy: cur.dy + pdy };
+    // One DOM write per frame, however many pointer events arrive.
+    if (!dragRaf.current) {
+      dragRaf.current = requestAnimationFrame(() => {
+        dragRaf.current = 0;
+        if (dragging.current) paintCard(dragging.current);
+      });
+    }
+  }, [paintCard]);
 
   const onPointerUpWindow = useCallback(() => {
     const inter = interaction.current;
@@ -260,9 +339,14 @@ export function GraphicDesktopHero({
       openTrigger.current = "click";
       setOpenFile(inter.name);
     }
+    if (dragging.current) {
+      cancelAnimationFrame(dragRaf.current);
+      dragRaf.current = 0;
+      paintCard(dragging.current);
+    }
     dragging.current = null;
     interaction.current = null;
-  }, []);
+  }, [paintCard]);
 
   useEffect(() => {
     window.addEventListener("pointermove", onPointerMove);
@@ -304,8 +388,7 @@ export function GraphicDesktopHero({
     };
     viewerSwiping.current = false;
     viewerSwipeDirection.current = null;
-    setViewerSwipeX(0);
-    setViewerSwipeY(0);
+    applySwipe(0, 0, false);
   };
 
   const handleViewerPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -342,7 +425,7 @@ export function GraphicDesktopHero({
           const resistance = maxSwipe + Math.log(1 + excess) * 30;
           swipeX = Math.sign(swipeX) * resistance;
         }
-        setViewerSwipeX(swipeX);
+        applySwipe(swipeX, 0, false);
       } else if (viewerSwipeDirection.current === "vertical") {
         // Only allow downward swipe to close, smooth resistance for upward
         let swipeY = dy;
@@ -357,7 +440,7 @@ export function GraphicDesktopHero({
             swipeY = maxSwipe + Math.log(1 + excess) * 40;
           }
         }
-        setViewerSwipeY(swipeY);
+        applySwipe(0, swipeY, false);
       }
     }
   };
@@ -387,7 +470,7 @@ export function GraphicDesktopHero({
         }
       } else {
         // Animate back to center with spring
-        setViewerSwipeX(0);
+        applySwipe(0, 0, true);
         setTimeout(() => {
           viewerSwipeStart.current = null;
           viewerSwiping.current = false;
@@ -406,7 +489,7 @@ export function GraphicDesktopHero({
         setOpenFile(null);
       } else {
         // Animate back to original position with spring
-        setViewerSwipeY(0);
+        applySwipe(0, 0, true);
         setTimeout(() => {
           viewerSwipeStart.current = null;
           viewerSwiping.current = false;
@@ -431,8 +514,7 @@ export function GraphicDesktopHero({
     viewerSwipeStart.current = null;
     viewerSwiping.current = false;
     viewerSwipeDirection.current = null;
-    setViewerSwipeX(0);
-    setViewerSwipeY(0);
+    applySwipe(0, 0, true);
   };
 
   const blockViewer =
@@ -497,12 +579,7 @@ export function GraphicDesktopHero({
               onPointerMove={handleViewerPointerMove}
               onPointerUp={handleViewerPointerUp}
               onPointerCancel={handleViewerPointerUp}
-              style={{
-                opacity: viewerSwipeDirection.current === "vertical" && viewerSwipeY > 0
-                  ? Math.max(0.4, 1 - viewerSwipeY / (window.innerHeight * 0.6))
-                  : 1,
-                transition: viewerSwiping.current ? "none" : "opacity 0.3s cubic-bezier(0.32, 0.72, 0, 1)",
-              }}
+              ref={swipeShellRef}
             >
               {/* Previous asset — small preview to the left, for orientation */}
               <AnimatePresence>
@@ -529,21 +606,8 @@ export function GraphicDesktopHero({
 
               {/* Current asset — main, aligned to the right */}
               <div
-                className="relative flex h-full min-w-0 flex-1 items-center justify-start lg:justify-end"
-                style={{
-                  transform: viewerSwiping.current
-                    ? viewerSwipeDirection.current === "horizontal"
-                      ? `translateX(${viewerSwipeX}px)`
-                      : `translateY(${viewerSwipeY}px)`
-                    : viewerSwipeX !== 0 || viewerSwipeY !== 0
-                    ? viewerSwipeDirection.current === "horizontal"
-                      ? `translateX(${viewerSwipeX}px)`
-                      : `translateY(${viewerSwipeY}px)`
-                    : undefined,
-                  transition: viewerSwiping.current 
-                    ? "none" 
-                    : "transform 0.45s cubic-bezier(0.32, 0.72, 0, 1)",
-                }}
+                className="relative flex h-full min-w-0 flex-1 items-center justify-start will-change-transform lg:justify-end"
+                ref={swipeLayerRef}
               >
                 {/* `initial={false}` skips the fade/scale for the very first
                     image (opening from a card click): that one instead grows
@@ -555,19 +619,23 @@ export function GraphicDesktopHero({
                     initial={{ opacity: 0, scale: 0.93 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.93 }}
-                    transition={{ 
-                      duration: 0.35,
+                    transition={{
+                      duration: 0.22,
                       ease: [0.32, 0.72, 0, 1],
                     }}
                     className="relative flex h-full max-h-full max-w-full items-center"
                   >
                     <img
                       ref={mainImgRef}
-                      src={dgFullSrc(openFile)}
+                      src={dgViewSrc(openFile)}
                       alt={displayName(openFile)}
                       className="block h-full max-h-full w-auto max-w-full object-contain"
                       decoding="async"
                       draggable={false}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = dgFullSrc(openFile);
+                      }}
                     />
                   </motion.div>
                 </AnimatePresence>
@@ -599,19 +667,24 @@ export function GraphicDesktopHero({
         />
 
         {layout.map((item) => {
-          const o = offset[item.name] ?? { dx: 0, dy: 0 };
-          const z = (zBoost[item.name] ?? 0) + item.baseZ;
+          const o = offsetRef.current[item.name] ?? { dx: 0, dy: 0 };
+          const z = (zRef.current[item.name] ?? 0) + item.baseZ;
           return (
             <div
               key={item.name}
-              className="absolute touch-none"
+              ref={(el) => {
+                cardRefs.current[item.name] = el;
+              }}
+              data-rot={item.rot}
+              data-base-z={item.baseZ}
+              className="absolute touch-none will-change-transform"
               style={{
                 left: `${item.leftPct}%`,
                 top: `${item.topPct}%`,
                 width: item.width,
                 maxWidth: "min(42vw, 220px)",
                 zIndex: z,
-                transform: `translate(${o.dx}px, ${o.dy}px) rotate(${item.rot}deg)`,
+                transform: `translate3d(${o.dx}px, ${o.dy}px, 0) rotate(${item.rot}deg)`,
               }}
               onPointerDown={(e) => onCardPointerDown(item.name, e)}
               onPointerUp={(e) => onCardPointerUp(item.name, e)}
