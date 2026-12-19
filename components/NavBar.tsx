@@ -40,7 +40,7 @@ const NAV_LINE_DURATION = MOBILE_MENU_PANEL_CLOSE_DURATION;
 
 /** Shared invert box — name on landing, Volver on case-study hero. */
 const NAV_NAME_BOX =
-  "optical-edge-start glyph-center inline-block bg-foreground px-[0.15em] py-[0.12em] text-background text-name-nav tracking-[-0.02em] font-helveticaNowDisplayBold truncate";
+  "optical-edge-start glyph-center inline-block px-[0.15em] py-[0.12em] text-foreground text-name-nav underline decoration-transparent decoration-1 underline-offset-[0.28em] hover:decoration-foreground transition-[text-decoration-color] duration-200 tracking-[-0.02em] font-helveticaNowDisplayBold truncate";
 
 function readPageScrollY() {
   if (typeof window === "undefined") return 0;
@@ -236,7 +236,7 @@ function NavDesktop({
         active={splashActive}
         className={NAV_ITEM_CELL}
       >
-        <div className="flex -ml-[0.095em] items-center text-[length:var(--type-0)] leading-[0]">
+        <div className="flex -ml-[0.095em] items-center text-[length:var(--type-0)] leading-[0] [&_.text-name-nav]:!text-[length:var(--type-0)]">
           {caseStudyOverHero ? <NavBackLink /> : <NavNameLink href={homeHref} />}
         </div>
       </SplashClipReveal>
@@ -248,7 +248,7 @@ function NavDesktop({
         <Link
           href="/#about"
           scroll={false}
-          className={cn(NAV_ITEM_TYPE, NAV_BLEED, "text-foreground hover:bg-foreground hover:text-background")}
+          className={cn(NAV_ITEM_TYPE, NAV_BLEED, "text-foreground underline decoration-transparent decoration-1 underline-offset-[0.28em] hover:decoration-foreground")}
         >
           {t("about.title")}
         </Link>
@@ -265,7 +265,7 @@ function NavDesktop({
           className={cn(
             NAV_ITEM_TYPE,
             NAV_BLEED,
-            "text-foreground hover:bg-foreground hover:text-background",
+            "text-foreground underline decoration-transparent decoration-1 underline-offset-[0.28em] hover:decoration-foreground",
           )}
         >
           {t("nav.contact")}
@@ -293,7 +293,7 @@ function NavDesktop({
               NAV_ITEM_TYPE,
               code === "en" && NAV_BLEED,
               language === code
-                ? "bg-foreground text-background"
+                ? "text-foreground underline decoration-foreground decoration-1 underline-offset-[0.28em]"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
