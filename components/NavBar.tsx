@@ -62,6 +62,18 @@ function scrollPageToTop() {
   window.scrollTo(0, 0);
 }
 
+/** On the landing the contact form is a modal; elsewhere /#contact soft-navs home and opens it. */
+function useOpenContact() {
+  const pathname = usePathname();
+  return (e: React.MouseEvent, after?: () => void) => {
+    after?.();
+    if (pathname === "/") {
+      e.preventDefault();
+      window.dispatchEvent(new Event("landing:open-contact"));
+    }
+  };
+}
+
 function NavNameLink({ href }: { href: string }) {
   return (
     <a href={href} className={NAV_NAME_BOX}>
@@ -201,6 +213,7 @@ function NavDesktop({
 }) {
   const { language, setLanguage, t } = useLanguage();
   const time = useBuenosAiresClock();
+  const openContact = useOpenContact();
 
   return (
     <div className="nav-bar-desktop">
@@ -247,6 +260,7 @@ function NavDesktop({
         <Link
           href="/#contact"
           scroll={false}
+          onClick={(e) => openContact(e)}
           className={cn(
             NAV_ITEM_TYPE,
             "w-full bg-[#DFFF4D] !px-[0.5em] text-neutral-950 hover:bg-foreground hover:text-background",
@@ -390,12 +404,17 @@ function NavBarInner() {
   const splashRevealActive = waitsForSplash;
   const splashRevealLive = !waitsForSplash || splashHandoff;
 
+  const openContact = useOpenContact();
+
   const NavItems = ({ onMobileClose }: { onMobileClose?: () => void }) => {
     const sectionLink = (id: "about" | "contact", label: string) => (
       <Link
         href={`/#${id}`}
         scroll={false}
-        onClick={() => onMobileClose?.()}
+        onClick={(e) => {
+          if (id === "contact") openContact(e, onMobileClose);
+          else onMobileClose?.();
+        }}
         className={cn(navLinkClass(false, true), "text-foreground hover:opacity-90")}
       >
         {label}

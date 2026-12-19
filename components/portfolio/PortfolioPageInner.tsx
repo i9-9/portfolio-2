@@ -11,12 +11,8 @@ import {
 } from "framer-motion";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
-  contactKickerType,
-  editorialNavPrimary,
   editorialNavType,
-  editorialTypeBox,
 } from "@/lib/editorial-cta";
-import { Toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { isFigmaCapture } from "@/lib/figma-capture";
 import {
@@ -67,19 +63,9 @@ const ContactFormModal = dynamic(
 
 const WOHL_STUDIO_URL = "https://wohl.co/";
 
-/**
- * Every footer action (socials, mail, message) is the same component: solid
- * type-box, one type step (--type-nav-link), same pad, content-sized. The
- * ::after grows the hit area to ≥44px without changing the drawn box.
- */
-const contactActionClass =
-  "relative w-fit max-w-full justify-start after:absolute after:-inset-x-2 after:-inset-y-[9px] after:content-['']";
-
 export function PortfolioPageInner() {
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [contactModalLoaded, setContactModalLoaded] = useState(false);
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState("");
   const { t, language } = useLanguage();
 
   useLayoutEffect(() => {
@@ -150,24 +136,32 @@ export function PortfolioPageInner() {
       const id = landingHashId(hash);
       if (!id) return;
 
+      // Contact is the form modal (no page section to scroll to).
+      if (id === "contact") {
+        setContactModalLoaded(true);
+        setIsContactOpen(true);
+        return;
+      }
+
       // Soft-nav from /work/* races Next scroll-to-top — reliable/instant scroll.
       cancelScroll?.();
       cancelScroll = scrollToLandingHashReliable(hash, {
         getLenis: getLandingLenis,
       });
-
-      if (id === "contact") {
-        setContactModalLoaded(true);
-        setIsContactOpen(true);
-      }
     };
 
     applyLandingHash();
     window.dispatchEvent(new Event("landing:sections-ready"));
+    const openContact = () => {
+      setContactModalLoaded(true);
+      setIsContactOpen(true);
+    };
     window.addEventListener("hashchange", applyLandingHash);
+    window.addEventListener("landing:open-contact", openContact);
     return () => {
       cancelScroll?.();
       window.removeEventListener("hashchange", applyLandingHash);
+      window.removeEventListener("landing:open-contact", openContact);
     };
   }, []);
 
@@ -181,37 +175,17 @@ export function PortfolioPageInner() {
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  const contactSocials = [
-    { href: "https://github.com/i9-9", label: "GitHub" },
-    {
-      href: "https://www.linkedin.com/in/ivan-nevares/",
-      label: "LinkedIn",
-    },
-    { href: "https://www.behance.net/ivan_nevares", label: "Behance" },
-    { href: "https://dribbble.com/i9i9", label: "Dribbble" },
-  ] as const;
-
   const aboutRef = useRef(null);
-  const contactRef = useRef<HTMLElement | null>(null);
   const marqueeBandRef = useRef<HTMLDivElement | null>(null);
   const marqueeAnchorRef = useRef<HTMLDivElement | null>(null);
   const sep2Ref = useRef(null);
-  const sep3Ref = useRef(null);
   const [marqueePinned, setMarqueePinned] = useState(false);
 
   const figmaCapture = isFigmaCapture();
   const aboutInViewRaw = useInView(aboutRef, { once: true, margin: "-10%" });
-  const contactInViewRaw = useInView(contactRef, { once: true, margin: "-10%" });
   const sep2InViewRaw = useInView(sep2Ref, { once: true, margin: "-5%" });
-  const sep3InViewRaw = useInView(sep3Ref, { once: true, margin: "-5%" });
   const aboutInView = figmaCapture || aboutInViewRaw;
-  const contactInView = figmaCapture || contactInViewRaw;
   const sep2InView = figmaCapture || sep2InViewRaw;
-  const sep3InView = figmaCapture || sep3InViewRaw;
-
-  useEffect(() => {
-    if (contactInView) setContactModalLoaded(true);
-  }, [contactInView]);
 
   useLayoutEffect(() => {
     const el = marqueeBandRef.current;
@@ -319,34 +293,6 @@ export function PortfolioPageInner() {
    * on mobile (-50%) for better performance. Forces GPU acceleration via
    * translate3d. Scroll-locked: no spring, no ease — smoothing comes from Lenis.
    */
-  const { scrollYProgress: footerProgress } = useScroll({
-    target: contactRef,
-    offset: ["start end", "end end"],
-  });
-  const footerParallaxY = useTransform(
-    footerProgress,
-    [0, 1],
-    [parallaxTravel, "0%"],
-  );
-  // Convert to translate3d for GPU acceleration
-  const footerTransform = useTransform(
-    footerParallaxY,
-    (y) => `translate3d(0, ${y}, 0)`
-  );
-
-  const copyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText("ivannevares9@gmail.com");
-      setToastMessage(t("contact.mailCopied"));
-    } catch {
-      setToastMessage(t("contact.mailCopyFailed"));
-    }
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
-
-  const isEn = language === "en";
-
   return (
     <div className="min-h-screen bg-background lg:cursor-none relative">
       <PageReveal />
@@ -397,7 +343,7 @@ export function PortfolioPageInner() {
       <section
         id="about"
         ref={aboutRef}
-        className="relative overflow-hidden bg-background"
+        className="relative overflow-hidden bg-background pb-[var(--contact-marquee-h)]"
       >
         <motion.div
           style={heroReduced ? undefined : { transform: aboutTransform }}
@@ -467,172 +413,12 @@ export function PortfolioPageInner() {
         </motion.div>
       </section>
 
-      <div ref={sep3Ref}>
-        <AnimatedLine inView={sep3InView} />
-      </div>
-
-      <footer
-        id="contact"
-        ref={contactRef}
-        className="relative flex min-h-[calc(100dvh-var(--nav-height))] flex-col overflow-hidden bg-background pb-[var(--contact-marquee-h)]"
-      >
-        <motion.div
-          style={heroReduced ? undefined : { transform: footerTransform }}
-          className="relative z-[1] flex flex-1 flex-col"
-        >
-          {/*
-            Vertical contact: kicker + stamp on top, actions on the floor.
-            Desktop: socials 4-col left · mail + message stacked right.
-          */}
-          <div
-            className={cn(
-              "relative flex flex-1 flex-col justify-between px-layout",
-              "gap-[var(--contact-block-gap)]",
-              "pt-[var(--contact-pad-top)] pb-[var(--contact-pad-bottom)]",
-            )}
-          >
-            <motion.div
-              initial={figmaCapture ? false : { opacity: 0, y: 16 }}
-              animate={
-                contactInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }
-              }
-              transition={{
-                duration: figmaCapture ? 0 : 1,
-                delay: figmaCapture ? 0 : 0.08,
-                ease: EASE_OUT_EXPO,
-              }}
-              className="flex w-full flex-wrap items-center gap-x-[var(--contact-kicker-gap-x)] gap-y-[var(--contact-kicker-gap-y)]"
-            >
-              <div className={contactKickerType}>
-                <span className="block">
-                  <span className="block lg:inline">
-                    {t("contact.kickerLine1a")}
-                  </span>
-                  <span
-                    className="contact-kicker__sep hidden lg:inline"
-                    aria-hidden
-                  >
-                    ·
-                  </span>
-                  <span className="block lg:inline">
-                    {t("contact.kickerLine1b")}
-                  </span>
-                </span>
-                <span className="block">{t("contact.kickerLine2")}</span>
-              </div>
-              <span
-                className="hidden h-px min-w-[3rem] flex-1 bg-foreground/25 lg:block"
-                aria-hidden
-              />
-              <p className="basis-full shrink-0 font-helveticaNowTextRegular normal-case text-type-micro tabular-nums text-muted-foreground lg:optical-edge-end lg:ml-auto lg:basis-auto">
-                {t("contact.stamp")}
-              </p>
-            </motion.div>
-
-            <div className="mt-auto flex flex-col gap-[var(--contact-stack-gap)] lg:grid lg:grid-cols-12 lg:items-end lg:gap-x-6 lg:gap-y-0">
-              <div className="flex flex-col gap-[var(--contact-label-gap)] lg:col-span-6">
-                <motion.p
-                  initial={figmaCapture ? false : { opacity: 0, y: 16 }}
-                  animate={contactInView ? { opacity: 1, y: 0 } : {}}
-                  transition={{
-                    duration: figmaCapture ? 0 : 1,
-                    delay: figmaCapture ? 0 : 0.28,
-                    ease: EASE_OUT_EXPO,
-                  }}
-                  className={cn(
-                    editorialNavType,
-                    editorialTypeBox,
-                    "inline-block w-fit bg-foreground text-background",
-                  )}
-                >
-                  {t("contact.elsewhere")}
-                </motion.p>
-
-                <nav
-                  aria-label={t("contact.socialNav")}
-                  className="flex flex-wrap items-start gap-x-6 gap-y-[var(--contact-gap-xs)]"
-                >
-                  {contactSocials.map(({ href, label }, i) => (
-                    <motion.a
-                      key={href}
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      initial={figmaCapture ? false : { opacity: 0, y: 16 }}
-                      animate={contactInView ? { opacity: 1, y: 0 } : {}}
-                      transition={{
-                        duration: figmaCapture ? 0 : 1,
-                        delay: figmaCapture ? 0 : 0.32 + i * 0.04,
-                        ease: EASE_OUT_EXPO,
-                      }}
-                      className={editorialNavPrimary(contactActionClass, "type")}
-                    >
-                      {label}
-                    </motion.a>
-                  ))}
-                </nav>
-              </div>
-
-              <div className="flex min-w-0 flex-col gap-[var(--contact-gap-xs)] lg:col-span-4 lg:col-start-9 lg:items-start">
-                <motion.div
-                  initial={figmaCapture ? false : { opacity: 0, y: 20 }}
-                  animate={
-                    contactInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }
-                  }
-                  transition={{
-                    duration: figmaCapture ? 0 : 1.05,
-                    delay: figmaCapture ? 0 : 0.2,
-                    ease: EASE_OUT_EXPO,
-                  }}
-                  className="min-w-0"
-                >
-                  <button
-                    type="button"
-                    onClick={copyEmail}
-                    className={editorialNavPrimary(contactActionClass, "type")}
-                    title="ivannevares9@gmail.com"
-                  >
-                    <span className="truncate">ivannevares9@gmail.com</span>
-                  </button>
-                </motion.div>
-
-                <motion.div
-                  initial={figmaCapture ? false : { opacity: 0, y: 20 }}
-                  animate={
-                    contactInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }
-                  }
-                  transition={{
-                    duration: figmaCapture ? 0 : 1.05,
-                    delay: figmaCapture ? 0 : 0.24,
-                    ease: EASE_OUT_EXPO,
-                  }}
-                  className="min-w-0"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setIsContactOpen(true)}
-                    className={editorialNavPrimary(contactActionClass, "type")}
-                  >
-                    {isEn ? "Send a message" : "Enviar mensaje"}
-                  </button>
-                </motion.div>
-              </div>
-            </div>
-          </div>
-
-        </motion.div>
-      </footer>
-
       {contactModalLoaded ? (
         <ContactFormModal
           isOpen={isContactOpen}
           onClose={() => setIsContactOpen(false)}
         />
       ) : null}
-      <Toast
-        message={toastMessage || t("contact.mailCopied")}
-        isVisible={showToast}
-      />
     </div>
   );
 }
