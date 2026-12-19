@@ -191,7 +191,7 @@ const NAV_BLEED = "-ml-[0.15em]";
 const NAV_ITEM_CELL = "col-span-3 row-start-2 min-w-0 flex items-center";
 const NAV_ITEM_TYPE = cn(
   editorialNavType,
-  "!text-[length:var(--type-name-nav)]",
+  "!text-[length:var(--type-0)]",
   navInteractiveFocus,
   "glyph-center inline-block px-[0.15em] py-[0.12em] whitespace-nowrap transition-colors duration-200",
 );
@@ -236,7 +236,7 @@ function NavDesktop({
         active={splashActive}
         className={NAV_ITEM_CELL}
       >
-        <div className="flex -ml-[0.095em] items-center text-[length:var(--type-name-nav)] leading-[0]">
+        <div className="flex -ml-[0.095em] items-center text-[length:var(--type-0)] leading-[0]">
           {caseStudyOverHero ? <NavBackLink /> : <NavNameLink href={homeHref} />}
         </div>
       </SplashClipReveal>
