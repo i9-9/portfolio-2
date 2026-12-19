@@ -378,7 +378,7 @@ export function PortfolioPageInner() {
           )}
         >
           {heroReduced ? (
-            <p className="px-4 py-[var(--contact-marquee-py)] text-center font-helveticaNowTextRegular text-type-micro normal-case leading-none tracking-[-0.02em]">
+            <p className="px-4 py-[var(--contact-marquee-py)] text-center font-helveticaNowTextRegular text-type-micro normal-case leading-none">
               {t("contact.marquee")}
             </p>
           ) : (
@@ -412,7 +412,7 @@ export function PortfolioPageInner() {
             }}
             className={cn(
               editorialNavType,
-              "glyph-center lg:col-span-2 self-start inline-block w-fit bg-foreground pl-[0.08em] pr-[0.02em] py-[0.15em] text-background",
+              "!text-[length:var(--type-name-nav)] glyph-center lg:col-span-2 self-start inline-block w-fit bg-foreground pl-[0.08em] pr-[0.02em] py-[0.15em] text-background",
             )}
           >
             {t("about.title")}
@@ -524,7 +524,7 @@ export function PortfolioPageInner() {
                 className="hidden h-px min-w-[3rem] flex-1 bg-foreground/25 lg:block"
                 aria-hidden
               />
-              <p className="basis-full shrink-0 font-helveticaNowDisplayBold normal-case tracking-[-0.02em] text-type-micro tabular-nums text-muted-foreground lg:optical-edge-end lg:ml-auto lg:basis-auto">
+              <p className="basis-full shrink-0 font-helveticaNowTextRegular normal-case text-type-micro tabular-nums text-muted-foreground lg:optical-edge-end lg:ml-auto lg:basis-auto">
                 {t("contact.stamp")}
               </p>
             </motion.div>

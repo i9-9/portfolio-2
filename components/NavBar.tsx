@@ -173,10 +173,11 @@ function useBuenosAiresClock() {
 }
 
 const NAV_META_CELL =
-  "col-span-3 min-w-0 truncate font-helveticaNowTextRegular normal-case tracking-normal text-muted-foreground text-[length:var(--type-nav-meta)]";
+  "col-span-3 min-w-0 truncate font-helveticaNowTextRegular normal-case leading-[1.5] tracking-normal text-muted-foreground text-[length:var(--type-nav-meta)]";
 const NAV_ITEM_CELL = "col-span-3 min-w-0 flex items-center";
 const NAV_ITEM_TYPE = cn(
   editorialNavType,
+  "!text-[length:var(--type-name-nav)]",
   navInteractiveFocus,
   "glyph-center inline-block px-[0.15em] py-[0.12em] whitespace-nowrap transition-colors duration-200",
 );
@@ -559,7 +560,7 @@ function NavBarInner() {
                       </div>
 
                       <motion.div
-                        className="grid-container relative py-6 text-[8px] font-helveticaNowTextRegular normal-case tracking-normal text-muted-foreground"
+                        className="grid-container relative py-6 text-type-micro font-helveticaNowTextRegular normal-case tracking-normal text-muted-foreground"
                         variants={footerContainerVariants}
                         initial="hidden"
                         animate={isMobileMenuOpen ? "visible" : "hidden"}

@@ -40,7 +40,7 @@ export function ContactFooterMarquee({ text }: { text: string }) {
       className="contact-cta-marquee-viewport py-[var(--contact-marquee-py)]"
       aria-hidden
     >
-      <div className="contact-cta-marquee-track font-helveticaNowTextRegular text-type-micro normal-case leading-none tracking-[-0.02em]">
+      <div className="contact-cta-marquee-track font-helveticaNowTextRegular text-type-micro normal-case leading-none">
         {rail(0, true)}
         {rail(1)}
       </div>

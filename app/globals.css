@@ -123,7 +123,15 @@
 
     /* Mobile base slightly larger; desktop (lg+) tightens — see media query */
     --type-base: 1rem; /* step 0 — 16px mobile */
-    --type-micro: calc(var(--type-base) / var(--phi));
+    /*
+     * Type system — four roles, two families (Display Bold / Text Regular):
+     *   caption  --type-micro  = type-0 / √φ   Text 400  meta, marquee, stamp, labels
+     *   body     --type-0                       Text 400  paragraphs
+     *   label    --type-name-nav (= type-1)     Display 700  name, nav, buttons, section labels
+     *   display  kicker / hero                  Display 700
+     * Tracking: Display −0.02em, Text 0. No other sizes on the landing.
+     */
+    --type-micro: calc(var(--type-base) / sqrt(var(--phi)));
     --type-0: var(--type-base);
     --type-1: calc(var(--type-base) * var(--phi));
     --type-2: calc(var(--type-base) * var(--phi-2));
@@ -345,7 +353,7 @@
 .nav-bar-desktop {
   @apply grid-container flex-1 min-h-0;
   display: none;
-  --type-nav-meta: calc(var(--type-0) * 0.8);
+  --type-nav-meta: var(--type-micro);
   align-content: center;
   align-items: center;
   row-gap: var(--space-1);
@@ -376,8 +384,9 @@
  * Desktop: bump nav/stamp/CTAs; kicker a quarter-step below type-3 to fill 5 cols.
  */
 #contact {
+  /* Labels = one step (type-1), same as the nav name */
+  --type-nav-link: var(--type-1);
   --type-project-name: calc(var(--type-2) / sqrt(var(--phi)));
-  --type-micro: calc(var(--type-0) / sqrt(var(--phi)));
 }
 
 @media (min-width: 1024px) {
@@ -387,10 +396,8 @@
   }
 
   #contact {
-    --type-nav-link: var(--type-1);
     /* Quarter-step below type-3 — fills ~5 cols without wrapping */
     --type-project-name: calc(var(--type-3) / sqrt(sqrt(var(--phi))));
-    --type-micro: var(--type-0);
     /* Whole contact spacing ladder scales × φ on desktop */
     --contact-u: calc(var(--space-4) * var(--phi));
   }

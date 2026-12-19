@@ -473,13 +473,13 @@ export function GraphicDesktopHero({
               </span>
               <span
                 id="graphic-block-title"
-                className="ml-1 min-w-0 flex-1 truncate font-mono text-[10px] uppercase tracking-wide text-muted-foreground"
+                className="ml-1 min-w-0 flex-1 truncate font-helveticaNowTextRegular text-type-micro normal-case text-muted-foreground"
               >
                 {displayName(openFile)}
               </span>
               {canNavigate && openIndex >= 0 ? (
                 <span
-                  className="mr-1 shrink-0 tabular-nums font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground"
+                  className="mr-1 shrink-0 tabular-nums font-helveticaNowTextRegular text-type-micro normal-case text-muted-foreground"
                   aria-live="polite"
                 >
                   {openIndex + 1}/{images.length}
@@ -627,7 +627,7 @@ export function GraphicDesktopHero({
                   <span className="size-2 rounded-full bg-[#ff5f57]/90" />
                   <span className="size-2 rounded-full bg-[#febc2e]/90" />
                   <span className="size-2 rounded-full bg-[#28c840]/90" />
-                  <span className="ml-1.5 truncate font-mono text-[8px] uppercase tracking-wide text-muted-foreground">
+                  <span className="ml-1.5 truncate font-helveticaNowTextRegular text-type-micro normal-case text-muted-foreground">
                     {displayName(item.name)}
                   </span>
                 </div>
