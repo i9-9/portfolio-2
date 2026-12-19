@@ -29,7 +29,6 @@ import {
 } from "@/lib/motion/clip-reveal";
 import { PageReveal } from "@/components/splash/PageReveal";
 import { ContactFooterMarquee } from "@/components/portfolio/ContactFooterMarquee";
-import { ScrollProgress } from "@/components/portfolio/ScrollProgress";
 import { CustomCursor } from "@/components/portfolio/CustomCursor";
 import { AnimatedLine } from "@/components/portfolio/AnimatedLine";
 
@@ -296,7 +295,6 @@ export function PortfolioPageInner() {
   return (
     <div className="min-h-screen bg-background lg:cursor-none relative">
       <PageReveal />
-      <ScrollProgress />
       <CustomCursor />
 
       <section className="hero-band relative isolate flex flex-col overflow-hidden px-layout">
