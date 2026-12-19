@@ -264,7 +264,8 @@ function NavDesktop({
           onClick={(e) => openContact(e)}
           className={cn(
             NAV_ITEM_TYPE,
-            "-ml-[0.5em] w-[calc(100%+0.5em)] bg-[#DFFF4D] !px-[0.5em] text-neutral-950 hover:bg-foreground hover:text-background",
+            NAV_BLEED,
+            "text-foreground hover:bg-foreground hover:text-background",
           )}
         >
           {t("nav.contact")}
