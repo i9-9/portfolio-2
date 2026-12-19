@@ -338,6 +338,26 @@
   font-size: calc(1em * 1ex / 1cap);
 }
 
+/*
+ * Desktop nav — two rows on the 12-col grid: quiet meta (≈ 0.8 × base) over
+ * the actions. Both rows live inside the one 64px module.
+ */
+.nav-bar-desktop {
+  @apply grid-container flex-1 min-h-0;
+  display: none;
+  --type-nav-meta: calc(var(--type-0) * 0.8);
+  align-content: center;
+  align-items: center;
+  row-gap: var(--space-1);
+  box-sizing: border-box;
+}
+
+@media (min-width: 1024px) {
+  .nav-bar-desktop {
+    display: grid;
+  }
+}
+
 .nav-shell .nav-bar-inner {
   @apply flex-1 min-h-0;
 }

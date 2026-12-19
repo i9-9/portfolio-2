@@ -3,6 +3,13 @@ export const translations = {
     nav: {
       cv: "CV",
       mobileMenuTitle: "Main menu",
+      contact: "Contact",
+      meta: {
+        profile: "Portfolio 2026",
+        operation: "Operation: Buenos Aires (AR)",
+        time: "Local time",
+        status: "Open to freelance",
+      },
       cvDropdown: {
         download: "Download",
         view: "View",
@@ -72,6 +79,13 @@ export const translations = {
     nav: {
       cv: "CV",
       mobileMenuTitle: "Menú principal",
+      contact: "Contacto",
+      meta: {
+        profile: "Portfolio 2026",
+        operation: "Base: Buenos Aires (AR)",
+        time: "Hora local",
+        status: "Disponible para freelance",
+      },
       cvDropdown: {
         download: "Descarga",
         view: "Ver",

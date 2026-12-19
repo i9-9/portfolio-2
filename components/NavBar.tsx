@@ -4,7 +4,6 @@ import {
   useState,
   useEffect,
   useLayoutEffect,
-  useRef,
   Suspense,
   type ReactNode,
 } from 'react';
@@ -42,9 +41,6 @@ const NAV_LINE_DURATION = MOBILE_MENU_PANEL_CLOSE_DURATION;
 /** Shared invert box — name on landing, Volver on case-study hero. */
 const NAV_NAME_BOX =
   "optical-edge-start glyph-center inline-block bg-foreground px-[0.15em] py-[0.12em] text-background text-name-nav tracking-[-0.02em] font-helveticaNowDisplayBold truncate";
-
-/** Instrument-style abacus pill — spring follow between nav items. */
-const ABACUS_PILL_SPRING = { type: "spring" as const, stiffness: 420, damping: 32, mass: 0.75 };
 
 function readPageScrollY() {
   if (typeof window === "undefined") return 0;
@@ -112,115 +108,9 @@ function navLinkClass(active: boolean, isMobile = false) {
   );
 }
 
-/** Desktop abacus label — color flips via parent when the sliding pill is over it. */
-function navAbacusLinkClass(className?: string) {
-  return cn(
-    editorialNavType,
-    navInteractiveFocus,
-    "nav-link-type glyph-center relative z-[1] block w-fit px-[0.15em] py-[0.12em] whitespace-nowrap",
-    "[color:inherit] transition-colors duration-200",
-    className,
-  );
-}
+type NavEntry = { key: string; node: ReactNode };
 
-type NavEntry = { key: string; node: ReactNode; active?: boolean };
-
-type AbacusPill = { x: number; width: number; height: number; opacity: number };
-
-/**
- * Instrument-style nav: sliding foreground highlight
- * (Are.na block 24973941). Text inverts on the focused item.
- */
-function NavAbacusList({
-  entries,
-  measureKey,
-  reducedMotion,
-  edgeEnd = true,
-}: {
-  entries: NavEntry[];
-  /** Remeasure when labels or active item change. */
-  measureKey: string;
-  reducedMotion: boolean | null;
-  /** Optical trim on the last item — only for the trailing abacus group. */
-  edgeEnd?: boolean;
-}) {
-  const itemRefs = useRef(new Map<string, HTMLElement>());
-  const [hoverKey, setHoverKey] = useState<string | null>(null);
-  const [pill, setPill] = useState<AbacusPill>({
-    x: 0,
-    width: 0,
-    height: 0,
-    opacity: 0,
-  });
-
-  const activeKey = entries.find((entry) => entry.active)?.key ?? null;
-  const focusKey = hoverKey ?? activeKey;
-
-  useLayoutEffect(() => {
-    if (!focusKey) {
-      setPill((prev) => (prev.opacity === 0 ? prev : { ...prev, opacity: 0 }));
-      return;
-    }
-    const el = itemRefs.current.get(focusKey);
-    if (!el) return;
-    const next: AbacusPill = {
-      x: el.offsetLeft,
-      width: el.offsetWidth,
-      height: el.offsetHeight,
-      opacity: 1,
-    };
-    setPill((prev) =>
-      prev.x === next.x &&
-      prev.width === next.width &&
-      prev.height === next.height &&
-      prev.opacity === next.opacity
-        ? prev
-        : next,
-    );
-  }, [focusKey, measureKey]);
-
-  return (
-    <ul
-      className="relative flex flex-row items-center gap-1"
-      onMouseLeave={() => setHoverKey(null)}
-    >
-      <motion.span
-        aria-hidden
-        className="pointer-events-none absolute top-0 left-0 z-0 bg-foreground"
-        initial={false}
-        animate={{
-          x: pill.x,
-          width: Math.max(pill.width, 0),
-          height: Math.max(pill.height, 0),
-          opacity: pill.opacity,
-        }}
-        transition={reducedMotion ? { duration: 0 } : ABACUS_PILL_SPRING}
-      />
-      {entries.map((entry, i) => {
-        const focused = entry.key === focusKey;
-        return (
-          <li
-            key={entry.key}
-            ref={(el) => {
-              if (el) itemRefs.current.set(entry.key, el);
-              else itemRefs.current.delete(entry.key);
-            }}
-            className={cn(
-              "relative z-[1] leading-[0]",
-              focused ? "text-background" : "text-foreground",
-              edgeEnd && i === entries.length - 1 && "optical-edge-end",
-            )}
-            onMouseEnter={() => setHoverKey(entry.key)}
-          >
-            {entry.node}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** Mobile language row — En · Es as one control (desktop uses separate abacus items). */
+/** Mobile language row — En · Es as one control. */
 function LanguageToggle({ isMobile = false }: { isMobile?: boolean }) {
   const { language, setLanguage } = useLanguage();
 
@@ -264,27 +154,136 @@ function LanguageToggle({ isMobile = false }: { isMobile?: boolean }) {
   );
 }
 
-function LanguageAbacusButton({
-  code,
-  label,
-  active,
-  onSelect,
+/** Local clock for the meta row — Buenos Aires, 24h. Rendered after mount (no SSR drift). */
+function useBuenosAiresClock() {
+  const [time, setTime] = useState<string | null>(null);
+  useEffect(() => {
+    const fmt = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "America/Argentina/Buenos_Aires",
+    });
+    const tick = () => setTime(fmt.format(new Date()));
+    tick();
+    const id = window.setInterval(tick, 15_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return time;
+}
+
+const NAV_META_CELL =
+  "col-span-3 min-w-0 truncate font-helveticaNowTextRegular normal-case tracking-normal text-muted-foreground text-[length:var(--type-nav-meta)]";
+const NAV_ITEM_CELL = "col-span-3 min-w-0 flex items-center";
+const NAV_ITEM_TYPE = cn(
+  editorialNavType,
+  navInteractiveFocus,
+  "glyph-center inline-block px-[0.15em] py-[0.12em] whitespace-nowrap transition-colors duration-200",
+);
+
+/**
+ * Desktop nav — two rows on the 12-col grid (3 + 3 + 3 + 3): quiet meta row on
+ * top, actions below, every cell starting on a column line.
+ */
+function NavDesktop({
+  caseStudyOverHero,
+  homeHref,
+  splashLive,
+  splashActive,
+  reducedMotion,
 }: {
-  code: "en" | "es";
-  label: string;
-  active: boolean;
-  onSelect: (code: "en" | "es") => void;
+  caseStudyOverHero: boolean;
+  homeHref: string;
+  splashLive: boolean;
+  splashActive: boolean;
+  reducedMotion: boolean | null;
 }) {
+  const { language, setLanguage, t } = useLanguage();
+  const time = useBuenosAiresClock();
+
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(code)}
-      aria-pressed={active}
-      aria-label={code === "en" ? "English" : "Español"}
-      className={navAbacusLinkClass()}
-    >
-      {label}
-    </button>
+    <div className="nav-bar-desktop">
+      <p className={cn(NAV_META_CELL, caseStudyOverHero && "invisible")}>
+        {t("nav.meta.profile")}
+      </p>
+      <p className={cn(NAV_META_CELL, caseStudyOverHero && "invisible")}>
+        {t("nav.meta.operation")}
+      </p>
+      <p className={cn(NAV_META_CELL, caseStudyOverHero && "invisible")}>
+        {t("nav.meta.time")}: {time ?? "--:--"} (ART)
+      </p>
+      <p className={cn(NAV_META_CELL, caseStudyOverHero && "invisible")}>
+        {t("nav.meta.status")}
+      </p>
+
+      <SplashClipReveal
+        live={splashLive}
+        index={0}
+        reduced={reducedMotion}
+        active={splashActive}
+        className={NAV_ITEM_CELL}
+      >
+        {caseStudyOverHero ? <NavBackLink /> : <NavNameLink href={homeHref} />}
+      </SplashClipReveal>
+
+      <div
+        className={cn(NAV_ITEM_CELL, caseStudyOverHero && "invisible pointer-events-none")}
+        aria-hidden={caseStudyOverHero}
+      >
+        <Link
+          href="/#about"
+          scroll={false}
+          className={cn(NAV_ITEM_TYPE, "text-foreground hover:bg-foreground hover:text-background")}
+        >
+          {t("about.title")}
+        </Link>
+      </div>
+
+      <div
+        className={cn(NAV_ITEM_CELL, caseStudyOverHero && "invisible pointer-events-none")}
+        aria-hidden={caseStudyOverHero}
+      >
+        <Link
+          href="/#contact"
+          scroll={false}
+          className={cn(
+            NAV_ITEM_TYPE,
+            "w-full bg-[#DFFF4D] !px-[0.5em] text-neutral-950 hover:bg-foreground hover:text-background",
+          )}
+        >
+          {t("nav.contact")}
+        </Link>
+      </div>
+
+      <div
+        className={cn(
+          NAV_ITEM_CELL,
+          "gap-[0.5em]",
+          caseStudyOverHero && "invisible pointer-events-none",
+        )}
+        role="group"
+        aria-label="Language"
+        aria-hidden={caseStudyOverHero}
+      >
+        {(["en", "es"] as const).map((code) => (
+          <button
+            key={code}
+            type="button"
+            onClick={() => setLanguage(code)}
+            aria-pressed={language === code}
+            aria-label={code === "en" ? "English" : "Español"}
+            className={cn(
+              NAV_ITEM_TYPE,
+              language === code
+                ? "bg-foreground text-background"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {code === "en" ? "En" : "Es"}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -301,7 +300,7 @@ function NavBarFallback() {
 }
 
 function NavBarInner() {
-  const { language, setLanguage, t } = useLanguage();
+  const { language, t } = useLanguage();
   const { handoff: splashHandoff } = useSplashHandoff();
   const reducedMotion = useReducedMotion();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -390,22 +389,26 @@ function NavBarInner() {
   const splashRevealActive = waitsForSplash;
   const splashRevealLive = !waitsForSplash || splashHandoff;
 
-  const NavItems = ({
-    isMobile = false,
-    onMobileClose,
-  }: {
-    isMobile?: boolean;
-    onMobileClose?: () => void;
-  }) => {
-    const abacus = !isMobile;
+  const NavItems = ({ onMobileClose }: { onMobileClose?: () => void }) => {
+    const sectionLink = (id: "about" | "contact", label: string) => (
+      <Link
+        href={`/#${id}`}
+        scroll={false}
+        onClick={() => onMobileClose?.()}
+        className={cn(navLinkClass(false, true), "text-foreground hover:opacity-90")}
+      >
+        {label}
+      </Link>
+    );
 
-    const utilityItems = [
+    const entries: NavEntry[] = [
+      { key: 'about', node: sectionLink('about', t('about.title')) },
+      { key: 'contact', node: sectionLink('contact', t('nav.contact')) },
       ...(NAV_SHOW_CV
         ? [
             {
-              id: 'cv' as const,
-              active: false,
-              element: isMobile ? (
+              key: 'cv',
+              node: (
                 <a
                   href={`/CV_Ivan_Nevares_${language.toUpperCase()}.pdf`}
                   download={`CV_Ivan_Nevares_${language.toUpperCase()}.pdf`}
@@ -413,132 +416,49 @@ function NavBarInner() {
                 >
                   {t('nav.cv')}
                 </a>
-              ) : (
-                <div className="relative group">
-                  <button
-                    type="button"
-                    className={abacus ? navAbacusLinkClass() : navLinkClass(false, false)}
-                  >
-                    {t('nav.cv')}
-                  </button>
-                  <div className="absolute top-full right-0 mt-2 w-36 border border-border bg-background shadow-[0_8px_24px_-8px_rgba(0,0,0,0.12)] opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                    <div className="py-1">
-                      <a
-                        href={`/CV_Ivan_Nevares_${language.toUpperCase()}.pdf`}
-                        download={`CV_Ivan_Nevares_${language.toUpperCase()}.pdf`}
-                        className="block px-3 py-2 text-[9px] font-helveticaNowTextRegular normal-case text-foreground hover:bg-accent transition-colors"
-                      >
-                        {t('nav.cvDropdown.download')}
-                      </a>
-                      <a
-                        href={`/CV_Ivan_Nevares_${language.toUpperCase()}.pdf`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block px-3 py-2 text-[9px] font-helveticaNowTextRegular normal-case text-foreground hover:bg-accent transition-colors"
-                      >
-                        {t('nav.cvDropdown.view')}
-                      </a>
-                    </div>
-                  </div>
-                </div>
               ),
             },
           ]
         : []),
-      ...(abacus
-        ? [
-            {
-              id: 'language-en' as const,
-              active: language === 'en',
-              element: (
-                <LanguageAbacusButton
-                  code="en"
-                  label="En"
-                  active={language === 'en'}
-                  onSelect={setLanguage}
-                />
-              ),
-            },
-            {
-              id: 'language-es' as const,
-              active: language === 'es',
-              element: (
-                <LanguageAbacusButton
-                  code="es"
-                  label="Es"
-                  active={language === 'es'}
-                  onSelect={setLanguage}
-                />
-              ),
-            },
-          ]
-        : [
-            {
-              id: 'language' as const,
-              active: false,
-              element: <LanguageToggle isMobile={isMobile} />,
-            },
-          ]),
+      { key: 'language', node: <LanguageToggle isMobile /> },
     ];
 
-    const utilityEntries: NavEntry[] = utilityItems.map((item) => ({
-      key: item.id,
-      node: item.element,
-      active: item.active,
-    }));
+    const mobileChildren: ReactNode[] = [
+      <motion.div
+        key="menu-line-top"
+        className="h-px w-full origin-left bg-border"
+        variants={lineVariants}
+        aria-hidden
+      />,
+    ];
 
-    const entries = utilityEntries;
-
-    if (isMobile) {
-      const mobileChildren: ReactNode[] = [
-        <motion.div
-          key="menu-line-top"
-          className="h-px w-full origin-left bg-border"
-          variants={lineVariants}
-          aria-hidden
-        />,
-      ];
-
-      entries.forEach((entry) => {
-        mobileChildren.push(
-          <ClipRevealItem
-            key={entry.key}
-            role="listitem"
-            shellVariants={itemShellVariants}
-            revealVariants={mobileItemRevealVariants}
-          >
-            {entry.node}
-          </ClipRevealItem>,
-        );
-      });
-
-      return (
-        <motion.div
-          role="list"
-          className="flex flex-col gap-1 pt-8 optical-edge-start"
-          variants={mobileContainerVariants}
-          initial="hidden"
-          animate={isMobileMenuOpen ? "visible" : "hidden"}
+    entries.forEach((entry) => {
+      mobileChildren.push(
+        <ClipRevealItem
+          key={entry.key}
+          role="listitem"
+          shellVariants={itemShellVariants}
+          revealVariants={mobileItemRevealVariants}
         >
-          {mobileChildren}
-        </motion.div>
+          {entry.node}
+        </ClipRevealItem>,
       );
-    }
-
-    const utilityMeasureKey = `${language}`;
+    });
 
     return (
-      <div className="flex flex-row items-center gap-1">
-        <NavAbacusList
-          entries={utilityEntries}
-          measureKey={utilityMeasureKey}
-          reducedMotion={reducedMotion}
-        />
-      </div>
+      <motion.div
+        role="list"
+        className="flex flex-col gap-1 pt-8 optical-edge-start"
+        variants={mobileContainerVariants}
+        initial="hidden"
+        animate={isMobileMenuOpen ? "visible" : "hidden"}
+      >
+        {mobileChildren}
+      </motion.div>
     );
   };
 
-  const mobileEntryCount = 1 + (NAV_SHOW_CV ? 1 : 0);
+  const mobileEntryCount = 3 + (NAV_SHOW_CV ? 1 : 0);
   const mobileFooterStartDelay = reducedMotion
     ? 0
     : MOBILE_MENU_CONTENT_DELAY +
@@ -569,7 +489,7 @@ function NavBarInner() {
               ),
         )}
       >
-        <div className="nav-bar-inner">
+        <div className="nav-bar-inner lg:hidden">
           <SplashClipReveal
             live={splashRevealLive}
             index={0}
@@ -592,10 +512,6 @@ function NavBarInner() {
             aria-label={t('nav.mobileMenuTitle')}
             aria-hidden={caseStudyOverHero && !isMobileMenuOpen}
           >
-            <div className="hidden lg:block">
-              <NavItems />
-            </div>
-
             <div className="lg:hidden flex items-center">
               <SplashClipReveal
                 live={splashRevealLive}
@@ -637,7 +553,6 @@ function NavBarInner() {
                       <div className="grid-container flex-1 pt-10 pb-6">
                         <div className="col-span-12">
                           <NavItems
-                            isMobile={true}
                             onMobileClose={() => setIsMobileMenuOpen(false)}
                           />
                         </div>
@@ -678,6 +593,14 @@ function NavBarInner() {
             </div>
           </nav>
         </div>
+
+        <NavDesktop
+          caseStudyOverHero={caseStudyOverHero}
+          homeHref={homeHref}
+          splashLive={splashRevealLive}
+          splashActive={splashRevealActive}
+          reducedMotion={reducedMotion}
+        />
       </motion.header>
     </>
   );
