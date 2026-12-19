@@ -582,27 +582,21 @@ export function GraphicDesktopHero({
               ref={swipeShellRef}
             >
               {/* Previous asset — small preview to the left, for orientation */}
-              <AnimatePresence>
+              <div
+                className="hidden shrink-0 lg:block"
+                style={{ width: "16%", maxWidth: 160 }}
+                aria-hidden
+              >
                 {prevFile ? (
-                  <motion.div
+                  <img
                     key={prevFile}
-                    initial={{ opacity: 0, scale: 0.85 }}
-                    animate={{ opacity: 0.5, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.85 }}
-                    transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }}
-                    className="hidden shrink-0 lg:block"
-                    style={{ width: "16%", maxWidth: 160 }}
-                    aria-hidden
-                  >
-                    <img
-                      src={dgThumbSrc(prevFile)}
-                      alt=""
-                      className="block h-auto max-h-[60vh] w-full rounded-sm object-contain"
-                      draggable={false}
-                    />
-                  </motion.div>
+                    src={dgThumbSrc(prevFile)}
+                    alt=""
+                    className="block h-auto max-h-[60vh] w-full rounded-sm object-contain opacity-50"
+                    draggable={false}
+                  />
                 ) : null}
-              </AnimatePresence>
+              </div>
 
               {/* Current asset — main, aligned to the right */}
               <div
