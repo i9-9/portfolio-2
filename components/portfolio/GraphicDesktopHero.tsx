@@ -551,7 +551,7 @@ export function GraphicDesktopHero({
                     ref={heroImgRef}
                     src={dgViewSrc(current)}
                     alt={displayName(current)}
-                    className="block h-full max-h-full w-auto max-w-full select-none object-contain shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)]"
+                    className="block h-full max-h-full w-auto max-w-full select-none object-contain"
                     draggable={false}
                     decoding="async"
                     onError={(e) => {
