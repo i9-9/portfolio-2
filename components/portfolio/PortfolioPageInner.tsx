@@ -356,7 +356,7 @@ export function PortfolioPageInner() {
             }}
             className={cn(
               editorialNavType,
-              "!text-[length:var(--type-name-nav)] glyph-center lg:col-span-2 self-start inline-block w-fit bg-foreground pl-[0.08em] pr-[0.02em] py-[0.15em] text-background",
+              "!text-[length:var(--type-name-nav)] glyph-center lg:col-span-2 self-start inline-block w-fit text-foreground",
             )}
           >
             {t("about.title")}
