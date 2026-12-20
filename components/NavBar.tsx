@@ -282,12 +282,22 @@ function NavDesktop({
 function LanguageSwitch({ hidden }: { hidden: boolean }) {
   const { language, setLanguage } = useLanguage();
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [line, setLine] = useState<{ left: number; width: number } | null>(null);
+  const [line, setLine] = useState<{ left: number; width: number; top: number } | null>(null);
 
   useLayoutEffect(() => {
     const measure = () => {
       const el = refs.current[language];
-      if (el) setLine({ left: el.offsetLeft, width: el.offsetWidth });
+      if (!el) return;
+      // Line spans the glyphs only (not the button's inner padding).
+      const cs = getComputedStyle(el);
+      const pl = parseFloat(cs.paddingLeft) || 0;
+      const pr = parseFloat(cs.paddingRight) || 0;
+      const pb = parseFloat(cs.paddingBottom) || 0;
+      setLine({
+        left: el.offsetLeft + pl,
+        width: el.offsetWidth - pl - pr,
+        top: el.offsetTop + el.offsetHeight - pb + 3,
+      });
     };
     measure();
     window.addEventListener("resize", measure);
@@ -327,9 +337,10 @@ function LanguageSwitch({ hidden }: { hidden: boolean }) {
         {line && (
           <span
             aria-hidden
-            className="pointer-events-none absolute bottom-[0.1em] h-px bg-foreground motion-reduce:transition-none"
+            className="pointer-events-none absolute h-px bg-foreground motion-reduce:transition-none"
             style={{
               left: line.left,
+              top: line.top,
               width: line.width,
               transition:
                 "left 420ms cubic-bezier(0.65, 0, 0.35, 1), width 420ms cubic-bezier(0.65, 0, 0.35, 1)",
