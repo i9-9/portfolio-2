@@ -16,6 +16,11 @@ function displayName(filename: string): string {
 }
 
 /** Card preview — pre-generated via `npm run thumbs:dg` (440px JPEG). */
+/** Visible label: always lowercase (the file name stays untouched for URLs). */
+function label(filename: string): string {
+  return displayName(filename).toLowerCase();
+}
+
 function dgThumbSrc(filename: string): string {
   return `/dg/thumbs/${encodeURIComponent(displayName(filename))}.jpg`;
 }
@@ -426,7 +431,7 @@ export function GraphicDesktopHero({
                 id="graphic-block-title"
                 className="ml-1 min-w-0 flex-1 truncate font-helveticaNowTextRegular text-type-micro normal-case text-muted-foreground"
               >
-                {displayName(openFile)}
+                {label(openFile)}
               </span>
               {canNavigate && openIndex >= 0 ? (
                 <span
@@ -491,7 +496,7 @@ export function GraphicDesktopHero({
                     <img
                       ref={mainImgRef}
                       src={dgViewSrc(openFile)}
-                      alt={displayName(openFile)}
+                      alt={label(openFile)}
                       className="block h-full max-h-full w-auto max-w-full object-contain"
                       decoding="async"
                       draggable={false}
@@ -511,7 +516,7 @@ export function GraphicDesktopHero({
     );
 
   const pad = (n: number) => String(n + 1).padStart(2, "0");
-  const ext = (name: string) => (name.split(".").pop() ?? "").toUpperCase();
+  const ext = (name: string) => (name.split(".").pop() ?? "").toLowerCase();
 
   return (
     <>
@@ -547,12 +552,12 @@ export function GraphicDesktopHero({
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
                   className="block max-w-full cursor-zoom-in bg-transparent p-0"
-                  aria-label={`Open ${displayName(current)}`}
+                  aria-label={`Open ${label(current)}`}
                 >
                   <img
                     ref={heroImgRef}
                     src={dgViewSrc(current)}
-                    alt={displayName(current)}
+                    alt={label(current)}
                     className="block h-auto max-h-[68dvh] w-auto max-w-full select-none lg:max-h-[calc(100dvh-var(--nav-height)-7rem)]"
                     draggable={false}
                     decoding="async"
@@ -566,7 +571,7 @@ export function GraphicDesktopHero({
             </div>
             {current ? (
               <div className="mt-3 flex shrink-0 items-baseline justify-start gap-6 font-helveticaNowTextRegular text-type-micro normal-case text-muted-foreground">
-                <span>{displayName(current)}</span>
+                <span>{label(current)}</span>
                 <span>
                   {pad(currentIndex)} / {String(images.length).padStart(2, "0")}
                 </span>
@@ -608,7 +613,7 @@ export function GraphicDesktopHero({
                       <span className="font-helveticaNowTextRegular text-type-micro tabular-nums">
                         {pad(i)}
                       </span>
-                      <span className="truncate">{displayName(name)}</span>
+                      <span className="truncate">{label(name)}</span>
                       <span className="font-helveticaNowTextRegular text-type-micro">
                         {active ? "\u2192" : ext(name)}
                       </span>
