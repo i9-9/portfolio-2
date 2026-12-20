@@ -449,7 +449,7 @@
 
 /* Hero — band below nav; halftone fills this box only */
 .hero-band {
-  min-height: calc(100dvh - var(--nav-height) - var(--grid-row));
+  min-height: 100dvh;
   padding-top: calc(var(--nav-height) + var(--hero-gap-nav-title));
   padding-bottom: calc(var(--space-unit) * 14); /* Increased for mobile */
   box-sizing: border-box;

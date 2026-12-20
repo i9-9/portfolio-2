@@ -1,42 +1,13 @@
 "use client";
 
 import {
-  useEffect, useState, useRef, useCallback, useMemo, useLayoutEffect,
+  useEffect, useState, useRef, useCallback, useLayoutEffect,
 } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 const MAX_FILES = 18;
-/** Pixels of movement before a pointer gesture counts as drag (click opens block view). */
-const DRAG_THRESHOLD_PX = 10;
-
-function hashSeed(s: string): number {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
-  return Math.abs(h);
-}
-
-function seededUnit(seed: number, i: number): number {
-  const x = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453;
-  return x - Math.floor(x);
-}
-
-type LayoutItem = {
-  name: string;
-  leftPct: number;
-  topPct: number;
-  rot: number;
-  baseZ: number;
-  width: number;
-};
-
-type Interaction = {
-  name: string;
-  startX: number;
-  startY: number;
-  isDrag: boolean;
-};
 
 type OriginRect = { left: number; top: number; width: number; height: number };
 
@@ -66,15 +37,9 @@ export function GraphicDesktopHero({
   onReady?: () => void;
 }) {
   const [images, setImages] = useState<string[]>([]);
-  /**
-   * Card drag state lives in refs and is written straight to the DOM
-   * (transform / z-index): dragging never re-renders React, so it follows the
-   * pointer at the display's frame rate.
-   */
-  const offsetRef = useRef<Record<string, { dx: number; dy: number }>>({});
-  const zRef = useRef<Record<string, number>>({});
-  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const dragRaf = useRef(0);
+  /** Archive selection (left rows) — shown large on the right. */
+  const [selected, setSelected] = useState<string | null>(null);
+  const heroImgRef = useRef<HTMLImageElement | null>(null);
   const [openFile, setOpenFile] = useState<string | null>(null);
   /** The previously viewed asset — shown small to the left of the current one. */
   const [prevFile, setPrevFile] = useState<string | null>(null);
@@ -83,10 +48,6 @@ export function GraphicDesktopHero({
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
 
-  const zCounter = useRef(200);
-  const dragging = useRef<string | null>(null);
-  const lastPtr = useRef({ x: 0, y: 0 });
-  const interaction = useRef<Interaction | null>(null);
   /** +/-1 for image crossfade slide direction after keyboard or button navigation */
   const navDirRef = useRef(1);
 
@@ -119,7 +80,6 @@ export function GraphicDesktopHero({
    * out of the card it was opened from. Navigation (arrows/swipe) keeps the
    * plain cross-fade below and doesn't use this.
    */
-  const thumbImgRefs = useRef<Record<string, HTMLImageElement | null>>({});
   const mainImgRef = useRef<HTMLImageElement | null>(null);
   const openOriginRect = useRef<OriginRect | null>(null);
   const openTrigger = useRef<"click" | "nav">("click");
@@ -275,109 +235,17 @@ export function GraphicDesktopHero({
   const openIndex = openFile ? images.indexOf(openFile) : -1;
   const canNavigate = Boolean(openFile) && images.length > 1;
 
-  const layout = useMemo((): LayoutItem[] => {
-    return images.map((name, i) => {
-      const seed = hashSeed(name) + i;
-      const u = (k: number) => seededUnit(seed, k);
-      const leftPct = 4 + u(1) * 72;
-      const topPct = 6 + u(2) * 65;
-      const rot = (u(3) - 0.5) * 16;
-      const baseZ = 10 + Math.floor(u(4) * 80);
-      const width = 120 + u(5) * 100;
-      return { name, leftPct, topPct, rot, baseZ, width };
-    });
-  }, [images]);
+  const current = selected && images.includes(selected) ? selected : images[0] ?? null;
+  const currentIndex = current ? images.indexOf(current) : -1;
 
-  const paintCard = useCallback((name: string) => {
-    const el = cardRefs.current[name];
-    if (!el) return;
-    const o = offsetRef.current[name] ?? { dx: 0, dy: 0 };
-    const rot = el.dataset.rot ?? "0";
-    el.style.transform = `translate3d(${o.dx}px, ${o.dy}px, 0) rotate(${rot}deg)`;
-  }, []);
-
-  const onPointerMove = useCallback((e: PointerEvent) => {
-    const inter = interaction.current;
-
-    if (inter && !inter.isDrag && dragging.current === null) {
-      const dx = e.clientX - inter.startX;
-      const dy = e.clientY - inter.startY;
-      if (dx * dx + dy * dy >= DRAG_THRESHOLD_PX * DRAG_THRESHOLD_PX) {
-        inter.isDrag = true;
-        dragging.current = inter.name;
-        zCounter.current += 1;
-        zRef.current[inter.name] = zCounter.current;
-        const el = cardRefs.current[inter.name];
-        if (el) el.style.zIndex = String(zCounter.current + Number(el.dataset.baseZ ?? 0));
-        lastPtr.current = { x: e.clientX, y: e.clientY };
-      }
-      return;
-    }
-
-    const id = dragging.current;
-    if (!id) return;
-    const pdx = e.clientX - lastPtr.current.x;
-    const pdy = e.clientY - lastPtr.current.y;
-    lastPtr.current = { x: e.clientX, y: e.clientY };
-    const cur = offsetRef.current[id] ?? { dx: 0, dy: 0 };
-    offsetRef.current[id] = { dx: cur.dx + pdx, dy: cur.dy + pdy };
-    // One DOM write per frame, however many pointer events arrive.
-    if (!dragRaf.current) {
-      dragRaf.current = requestAnimationFrame(() => {
-        dragRaf.current = 0;
-        if (dragging.current) paintCard(dragging.current);
-      });
-    }
-  }, [paintCard]);
-
-  const onPointerUpWindow = useCallback(() => {
-    const inter = interaction.current;
-    if (inter && !inter.isDrag && dragging.current === null) {
-      navDirRef.current = 1;
-      const cardImg = thumbImgRefs.current[inter.name];
-      openOriginRect.current = cardImg ? cardImg.getBoundingClientRect() : null;
-      openTrigger.current = "click";
-      setOpenFile(inter.name);
-    }
-    if (dragging.current) {
-      cancelAnimationFrame(dragRaf.current);
-      dragRaf.current = 0;
-      paintCard(dragging.current);
-    }
-    dragging.current = null;
-    interaction.current = null;
-  }, [paintCard]);
-
-  useEffect(() => {
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUpWindow);
-    window.addEventListener("pointercancel", onPointerUpWindow);
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUpWindow);
-      window.removeEventListener("pointercancel", onPointerUpWindow);
-    };
-  }, [onPointerMove, onPointerUpWindow]);
-
-  const onCardPointerDown = (name: string, e: React.PointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    interaction.current = {
-      name,
-      startX: e.clientX,
-      startY: e.clientY,
-      isDrag: false,
-    };
-    lastPtr.current = { x: e.clientX, y: e.clientY };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-
-  const onCardPointerUp = (_name: string, e: React.PointerEvent<HTMLDivElement>) => {
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {
-      /* ignore double-release */
-    }
-  };
+  const openCurrent = useCallback(() => {
+    if (!current) return;
+    navDirRef.current = 1;
+    const el = heroImgRef.current;
+    openOriginRect.current = el ? el.getBoundingClientRect() : null;
+    openTrigger.current = "click";
+    setOpenFile(current);
+  }, [current]);
 
   const handleViewerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!canNavigate) return;
@@ -641,6 +509,9 @@ export function GraphicDesktopHero({
       document.body,
     );
 
+  const pad = (n: number) => String(n + 1).padStart(2, "0");
+  const ext = (name: string) => (name.split(".").pop() ?? "").toUpperCase();
+
   return (
     <>
       {blockViewer}
@@ -660,68 +531,89 @@ export function GraphicDesktopHero({
           }}
         />
 
-        {layout.map((item) => {
-          const o = offsetRef.current[item.name] ?? { dx: 0, dy: 0 };
-          const z = (zRef.current[item.name] ?? 0) + item.baseZ;
-          return (
-            <div
-              key={item.name}
-              ref={(el) => {
-                cardRefs.current[item.name] = el;
-              }}
-              data-rot={item.rot}
-              data-base-z={item.baseZ}
-              className="absolute touch-none will-change-transform"
-              style={{
-                left: `${item.leftPct}%`,
-                top: `${item.topPct}%`,
-                width: item.width,
-                maxWidth: "min(42vw, 220px)",
-                zIndex: z,
-                transform: `translate3d(${o.dx}px, ${o.dy}px, 0) rotate(${item.rot}deg)`,
-              }}
-              onPointerDown={(e) => onCardPointerDown(item.name, e)}
-              onPointerUp={(e) => onCardPointerUp(item.name, e)}
-            >
-              <div
-                className={cn(
-                  "cursor-grab overflow-hidden rounded-lg border border-border/70 bg-card shadow-[0_12px_40px_-12px_rgba(0,0,0,0.35)]",
-                  "ring-1 ring-inset ring-white/30 ",
-                  "active:cursor-grabbing",
-                )}
-              >
-                <div className="flex h-6 shrink-0 cursor-grab items-center gap-1 border-b border-border/60 bg-muted/50 px-1.5">
-                  <span className="size-2 rounded-full bg-[#ff5f57]/90" />
-                  <span className="size-2 rounded-full bg-[#febc2e]/90" />
-                  <span className="size-2 rounded-full bg-[#28c840]/90" />
-                  <span className="ml-1.5 truncate font-helveticaNowTextRegular text-type-micro normal-case text-muted-foreground">
-                    {displayName(item.name)}
-                  </span>
-                </div>
-                <div className="w-full cursor-zoom-in bg-muted leading-none">
-                  {/* Thumb for cards (~440px); full asset only in the lightbox.
-                      Ref lets the "open" transition read this exact card's
-                      on-screen rect so the fullscreen image can grow from it. */}
+        <div className="relative grid h-full min-h-0 grid-cols-1 gap-x-[var(--layout-gap)] gap-y-6 px-layout pb-10 pt-[calc(var(--nav-height)+var(--space-8))] lg:grid-cols-12">
+          {/* Right — artwork, large */}
+          <div className="order-1 flex min-h-0 flex-col lg:order-2 lg:col-span-6 lg:col-start-7">
+            <div className="flex min-h-0 w-fit max-w-full flex-1 flex-col">
+            <div className="flex min-h-0 flex-1 items-start justify-start">
+              {current ? (
+                <motion.button
+                  key={current}
+                  type="button"
+                  onClick={openCurrent}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+                  className="block h-full max-h-full min-h-0 max-w-full cursor-zoom-in bg-transparent p-0"
+                  aria-label={`Open ${displayName(current)}`}
+                >
                   <img
-                    ref={(el) => {
-                      thumbImgRefs.current[item.name] = el;
-                    }}
-                    src={dgThumbSrc(item.name)}
-                    alt=""
-                    className="block h-auto w-full max-w-full select-none"
+                    ref={heroImgRef}
+                    src={dgViewSrc(current)}
+                    alt={displayName(current)}
+                    className="block h-full max-h-full w-auto max-w-full select-none object-contain shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)]"
                     draggable={false}
-                    loading="lazy"
                     decoding="async"
                     onError={(e) => {
                       e.currentTarget.onerror = null;
-                      e.currentTarget.src = dgFullSrc(item.name);
+                      e.currentTarget.src = dgFullSrc(current);
                     }}
                   />
-                </div>
-              </div>
+                </motion.button>
+              ) : null}
             </div>
-          );
-        })}
+            {current ? (
+              <div className="mt-3 flex shrink-0 items-baseline justify-start gap-6 font-helveticaNowTextRegular text-type-micro normal-case text-muted-foreground">
+                <span>{displayName(current)}</span>
+                <span>
+                  {pad(currentIndex)} / {String(images.length).padStart(2, "0")}
+                </span>
+              </div>
+            ) : null}
+            </div>
+          </div>
+
+          {/* Left — archive index, one row per file */}
+          <div className="order-2 flex min-h-0 flex-col lg:order-1 lg:col-span-6">
+            <div className="flex shrink-0 items-baseline justify-between border-b border-foreground/80 pb-2 font-helveticaNowTextRegular text-type-micro normal-case text-muted-foreground">
+              <span>Archive</span>
+              <span>{String(images.length).padStart(2, "0")} files</span>
+            </div>
+            <ul
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+              role="listbox"
+              aria-label="Archive"
+            >
+              {images.map((name, i) => {
+                const active = name === current;
+                return (
+                  <li key={name} role="option" aria-selected={active}>
+                    <button
+                      type="button"
+                      onMouseEnter={() => setSelected(name)}
+                      onFocus={() => setSelected(name)}
+                      onClick={() => setSelected(name)}
+                      onDoubleClick={openCurrent}
+                      className={cn(
+                        "grid w-full cursor-pointer grid-cols-[2.5rem_1fr_auto] items-baseline gap-2 border-b border-border/70 py-2 text-left outline-none transition-colors duration-150",
+                        "font-helveticaNowDisplayBold text-type-0 focus-visible:ring-1 focus-visible:ring-ring",
+                        active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      <span className="font-helveticaNowTextRegular text-type-micro tabular-nums">
+                        {pad(i)}
+                      </span>
+                      <span className="truncate">{displayName(name)}</span>
+                      <span className="font-helveticaNowTextRegular text-type-micro">
+                        {active ? "\u2192" : ext(name)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
       </div>
     </>
   );
