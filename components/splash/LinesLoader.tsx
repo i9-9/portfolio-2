@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 const LINE_COUNT = 40;
@@ -12,19 +11,7 @@ export function LinesLoader() {
       aria-hidden
     >
       {Array.from({ length: LINE_COUNT }, (_, i) => (
-        <div key={i} className="relative h-[2px] w-full shrink-0 overflow-hidden bg-border/50">
-          <motion.div
-            className="absolute inset-y-0 w-[22%] bg-foreground"
-            initial={{ x: "-100%" }}
-            animate={{ x: "560%" }}
-            transition={{
-              duration: 1.25,
-              repeat: Infinity,
-              delay: i * 0.045,
-              ease: [0.45, 0, 0.15, 1],
-            }}
-          />
-        </div>
+        <div key={i} className="splash-line" style={{ animationDelay: `${i * 45}ms` }} />
       ))}
     </div>
   );
