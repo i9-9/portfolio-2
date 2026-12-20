@@ -18,7 +18,8 @@ function displayName(filename: string): string {
 /** Card preview — pre-generated via `npm run thumbs:dg` (440px JPEG). */
 /** Visible label: always lowercase (the file name stays untouched for URLs). */
 function label(filename: string): string {
-  return displayName(filename).toLowerCase();
+  // "01_flores.jpg" -> "flores": the row index already shows the number.
+  return displayName(filename).replace(/^\d+_/, "").toLowerCase();
 }
 
 function dgThumbSrc(filename: string): string {
