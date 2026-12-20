@@ -518,12 +518,12 @@ export function GraphicDesktopHero({
       <div
         className={cn(
           "pointer-events-auto absolute inset-0 z-10 overflow-hidden",
-          "bg-[linear-gradient(165deg,rgb(245_245_245/0.9)_0%,rgb(235_235_235/0.95)_40%,rgb(228_228_228/1)_100%)]",
+          "bg-[linear-gradient(165deg,rgb(250_250_250)_0%,rgb(246_246_246)_100%)]",
           className,
         )}
       >
         <div
-          className="pointer-events-none absolute inset-0 opacity-[0.35]"
+          className="pointer-events-none absolute inset-0 opacity-[0.2]"
           style={{
             backgroundImage:
               "radial-gradient(circle at center, rgb(128 128 128 / 0.22) 1px, transparent 1px)",

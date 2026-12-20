@@ -39,7 +39,7 @@ function GraphicHeroFallback({ className }: { className?: string }) {
     <div
       className={cn(
         "pointer-events-none absolute inset-0 z-0 overflow-hidden",
-        "bg-[linear-gradient(165deg,rgb(245_245_245/0.9)_0%,rgb(235_235_235/0.95)_40%,rgb(228_228_228/1)_100%)]",
+        "bg-[linear-gradient(165deg,rgb(250_250_250)_0%,rgb(246_246_246)_100%)]",
         className,
       )}
       aria-hidden
@@ -394,7 +394,7 @@ export function PortfolioPageInner() {
               delay: figmaCapture ? 0 : 0.24,
               ease: EASE_OUT_EXPO,
             }}
-            className="lg:col-span-3 lg:col-start-10"
+            className="lg:col-span-3 lg:col-start-10 lg:w-full lg:justify-self-start lg:-ml-[10%]"
           >
             {aboutInView ? (
               <Suspense
