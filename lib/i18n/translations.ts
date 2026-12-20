@@ -18,7 +18,7 @@ export const translations = {
       subtitle: "Graphic Design & Front End Development",
     },
     about: {
-      title: "About",
+      title: "Information",
       p1: "Designer and front-end developer based in Buenos Aires. Currently working at ",
       p2: ", where I focus on graphic design for various projects. Studying Graphic Design at Universidad de Buenos Aires (UBA).",
       freelance: "Open to freelance projects.",
@@ -93,7 +93,7 @@ export const translations = {
       subtitle: "Diseño Gráfico & Desarrollo Front End",
     },
     about: {
-      title: "Sobre mí",
+      title: "Información",
       p1: "Diseñador y desarrollador front-end basado en Buenos Aires. Trabajo actualmente en ",
       p2: ", donde me dedico al diseño gráfico para distintos proyectos. Estudio Diseño Gráfico en la Universidad de Buenos Aires (UBA).",
       freelance: "Abierto a proyectos freelance.",
