@@ -535,7 +535,7 @@ export function GraphicDesktopHero({
           {/* Right — artwork, large */}
           <div className="order-1 flex min-h-0 flex-col lg:order-2 lg:col-span-6 lg:col-start-7">
             <div className="flex min-h-0 w-fit max-w-full flex-1 flex-col">
-            <div className="flex min-h-0 flex-1 items-start justify-start">
+            <div className="flex min-h-0 items-start justify-start">
               {current ? (
                 <motion.button
                   key={current}
@@ -544,14 +544,14 @@ export function GraphicDesktopHero({
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
-                  className="block h-full max-h-full min-h-0 max-w-full cursor-zoom-in bg-transparent p-0"
+                  className="block max-w-full cursor-zoom-in bg-transparent p-0"
                   aria-label={`Open ${displayName(current)}`}
                 >
                   <img
                     ref={heroImgRef}
                     src={dgViewSrc(current)}
                     alt={displayName(current)}
-                    className="block h-full max-h-full w-auto max-w-full select-none object-contain"
+                    className="block h-auto max-h-[calc(100dvh-var(--nav-height)-7rem)] w-auto max-w-full select-none"
                     draggable={false}
                     decoding="async"
                     onError={(e) => {
