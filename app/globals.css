@@ -449,17 +449,13 @@
 
 /* Hero — band below nav; halftone fills this box only */
 .hero-band {
+  /* The hero component owns its own top/bottom padding (nav offset included). */
   min-height: 100dvh;
-  padding-top: calc(var(--nav-height) + var(--hero-gap-nav-title));
-  padding-bottom: calc(var(--space-unit) * 14); /* Increased for mobile */
+  padding-top: 0;
+  padding-bottom: 0;
   box-sizing: border-box;
 }
 
-@media (min-width: 1024px) {
-  .hero-band {
-    padding-bottom: calc(var(--space-unit) * 14); /* 56px — former pb-14 */
-  }
-}
 
 /* Responsive Adjustments */
 @media (max-width: 1024px) {

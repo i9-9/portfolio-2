@@ -40,6 +40,7 @@ export function GraphicDesktopHero({
   /** Archive selection (left rows) — shown large on the right. */
   const [selected, setSelected] = useState<string | null>(null);
   const heroImgRef = useRef<HTMLImageElement | null>(null);
+  const artRef = useRef<HTMLDivElement | null>(null);
   const [openFile, setOpenFile] = useState<string | null>(null);
   /** The previously viewed asset — shown small to the left of the current one. */
   const [prevFile, setPrevFile] = useState<string | null>(null);
@@ -517,7 +518,7 @@ export function GraphicDesktopHero({
       {blockViewer}
       <div
         className={cn(
-          "pointer-events-auto absolute inset-0 z-10 overflow-hidden",
+          "pointer-events-auto relative z-10 -mx-[var(--layout-gutter)] w-[calc(100%+2*var(--layout-gutter))] overflow-hidden lg:absolute lg:inset-0 lg:mx-0 lg:w-auto",
           "bg-[linear-gradient(165deg,rgb(250_250_250)_0%,rgb(246_246_246)_100%)]",
           className,
         )}
@@ -531,10 +532,11 @@ export function GraphicDesktopHero({
           }}
         />
 
-        <div className="relative grid h-full min-h-0 grid-cols-1 gap-x-[var(--layout-gap)] gap-y-6 px-layout pb-10 pt-[calc(var(--nav-height)+var(--space-8))] lg:grid-cols-12">
+        <div className="relative grid min-h-0 grid-cols-1 gap-x-[var(--layout-gap)] gap-y-8 px-layout pb-12 pt-[calc(var(--nav-height)+var(--space-4))] lg:h-full lg:grid-cols-12 lg:gap-y-6 lg:pb-10 lg:pt-[calc(var(--nav-height)+var(--space-8))]">
           {/* Right — artwork, large */}
-          <div className="order-1 flex min-h-0 flex-col lg:order-2 lg:col-span-6 lg:col-start-7">
-            <div className="flex min-h-0 w-fit max-w-full flex-1 flex-col">
+          <div ref={artRef}
+            className="order-1 flex min-h-0 scroll-mt-[calc(var(--nav-height)+var(--space-2))] flex-col lg:order-2 lg:col-span-6 lg:col-start-7">
+            <div className="flex min-h-0 w-full max-w-full flex-1 flex-col lg:w-fit">
             <div className="flex min-h-0 items-start justify-start">
               {current ? (
                 <motion.button
@@ -551,7 +553,7 @@ export function GraphicDesktopHero({
                     ref={heroImgRef}
                     src={dgViewSrc(current)}
                     alt={displayName(current)}
-                    className="block h-auto max-h-[calc(100dvh-var(--nav-height)-7rem)] w-auto max-w-full select-none"
+                    className="block h-auto max-h-[68dvh] w-auto max-w-full select-none lg:max-h-[calc(100dvh-var(--nav-height)-7rem)]"
                     draggable={false}
                     decoding="async"
                     onError={(e) => {
@@ -580,7 +582,7 @@ export function GraphicDesktopHero({
               <span>{String(images.length).padStart(2, "0")} files</span>
             </div>
             <ul
-              className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+              className="min-h-0 flex-1 lg:overflow-y-auto lg:overscroll-contain"
               role="listbox"
               aria-label="Archive"
             >
@@ -592,10 +594,13 @@ export function GraphicDesktopHero({
                       type="button"
                       onMouseEnter={() => setSelected(name)}
                       onFocus={() => setSelected(name)}
-                      onClick={() => setSelected(name)}
+                      onClick={() => {
+                        setSelected(name);
+                        if (window.innerWidth < 1024) artRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
                       onDoubleClick={openCurrent}
                       className={cn(
-                        "grid w-full cursor-pointer grid-cols-[2.5rem_1fr_auto] items-baseline gap-2 border-b border-border/70 py-2 text-left outline-none transition-colors duration-150",
+                        "grid min-h-11 w-full cursor-pointer grid-cols-[2.5rem_1fr_auto] items-baseline gap-2 border-b border-border/70 py-3 text-left lg:min-h-0 lg:py-2 outline-none transition-colors duration-150",
                         "font-helveticaNowDisplayBold text-type-0 focus-visible:ring-1 focus-visible:ring-ring",
                         active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
                       )}
