@@ -3,9 +3,11 @@ export const translations = {
     nav: {
       cv: "CV",
       mobileMenuTitle: "Main menu",
-      theme: {
-        light: "Dark",
-        dark: "Light",
+      contact: "Contact",
+      meta: {
+        profile: "Portfolio 2026",
+        operation: "Operation: Buenos Aires (AR)",
+        time: "Local time",
       },
       cvDropdown: {
         download: "Download",
@@ -76,9 +78,11 @@ export const translations = {
     nav: {
       cv: "CV",
       mobileMenuTitle: "Menú principal",
-      theme: {
-        light: "Oscuro",
-        dark: "Claro",
+      contact: "Contacto",
+      meta: {
+        profile: "Portfolio 2026",
+        operation: "Base: Buenos Aires (AR)",
+        time: "Hora local",
       },
       cvDropdown: {
         download: "Descarga",

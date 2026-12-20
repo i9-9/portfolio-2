@@ -72,6 +72,7 @@
     --grid-row: var(--space-16);
     --grid-spec-margin: calc(var(--space-unit) * 20); /* 80px — specbook annotation */
     --nav-height: var(--grid-row);
+    --nav-height-desktop: var(--space-12); /* 48px — slim two-row nav */
     /*
      * Contact footer — φ spacing ladder (unit u = 1rem).
      * Steps: u/φ² · u/φ · u · uφ · uφ² · uφ³
@@ -123,7 +124,15 @@
 
     /* Mobile base slightly larger; desktop (lg+) tightens — see media query */
     --type-base: 1rem; /* step 0 — 16px mobile */
-    --type-micro: calc(var(--type-base) / var(--phi));
+    /*
+     * Type system — four roles, two families (Display Bold / Text Regular):
+     *   caption  --type-micro  = type-0 / √φ   Text 400  meta, marquee, stamp, labels
+     *   body     --type-0                       Text 400  paragraphs
+     *   label    --type-name-nav (= type-1)     Display 700  name, nav, buttons, section labels
+     *   display  kicker / hero                  Display 700
+     * Tracking: Display −0.02em, Text 0. No other sizes on the landing.
+     */
+    --type-micro: calc(var(--type-base) / sqrt(var(--phi)));
     --type-0: var(--type-base);
     --type-1: calc(var(--type-base) * var(--phi));
     --type-2: calc(var(--type-base) * var(--phi-2));
@@ -181,9 +190,6 @@
     --mobile-menu-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
     /* Theme toggle — soft dissolve + label clip */
-    --theme-transition-duration: 0.34s;
-    --theme-transition-ease: cubic-bezier(0.45, 0.05, 0.15, 1);
-    --theme-label-duration: 0.2s;
   }
 
   /* Desktop denser: same ladder, smaller base + wider grid chrome */
@@ -203,114 +209,6 @@
         --type-case-title var(--bp-smooth-duration) var(--bp-smooth-ease),
         --layout-gutter var(--bp-smooth-duration) var(--bp-smooth-ease),
         --layout-gap var(--bp-smooth-duration) var(--bp-smooth-ease);
-    }
-  }
-
-  .dark {
-    --background: 0 0% 8%;
-    --foreground: 0 0% 94%;
-    --card: 0 0% 8%;
-    --card-foreground: 0 0% 94%;
-    --popover: 0 0% 8%;
-    --popover-foreground: 0 0% 94%;
-    --primary: 0 0% 94%;
-    --primary-foreground: 0 0% 12%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 94%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 94%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 94%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --nav: 0 0% 8%;
-  }
-
-  /*
-   * Theme toggle — soft editorial dissolve (View Transitions).
-   * Page exposure crossfade + named label clip (typographic, not system).
-   */
-  .theme-toggle-label {
-    view-transition-name: theme-label;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    html[data-theme-transition='dissolve']::view-transition-group(root) {
-      animation: none;
-    }
-
-    html[data-theme-transition='dissolve']::view-transition-old(root) {
-      animation: theme-dissolve-out var(--theme-transition-duration)
-        var(--theme-transition-ease) both;
-      mix-blend-mode: normal;
-      z-index: 1;
-    }
-
-    html[data-theme-transition='dissolve']::view-transition-new(root) {
-      animation: theme-dissolve-in var(--theme-transition-duration)
-        var(--theme-transition-ease) both;
-      mix-blend-mode: normal;
-      z-index: 2;
-    }
-
-    html[data-theme-transition='dissolve']::view-transition-group(theme-label) {
-      animation: none;
-      overflow: clip;
-    }
-
-    html[data-theme-transition='dissolve']::view-transition-old(theme-label) {
-      animation: theme-label-out var(--theme-label-duration)
-        var(--theme-transition-ease) both;
-      z-index: 1;
-    }
-
-    html[data-theme-transition='dissolve']::view-transition-new(theme-label) {
-      animation: theme-label-in var(--theme-label-duration)
-        var(--theme-transition-ease) both;
-      z-index: 2;
-    }
-  }
-
-  @keyframes theme-dissolve-out {
-    0% {
-      opacity: 1;
-    }
-    72% {
-      opacity: 0;
-    }
-    100% {
-      opacity: 0;
-    }
-  }
-
-  @keyframes theme-dissolve-in {
-    0%,
-    18% {
-      opacity: 0;
-    }
-    100% {
-      opacity: 1;
-    }
-  }
-
-  @keyframes theme-label-out {
-    from {
-      clip-path: inset(0 0 0 0);
-    }
-    to {
-      clip-path: inset(0 0 100% 0);
-    }
-  }
-
-  @keyframes theme-label-in {
-    from {
-      clip-path: inset(100% 0 0 0);
-    }
-    to {
-      clip-path: inset(0 0 0 0);
     }
   }
 
@@ -339,52 +237,6 @@
     background: #666;
   }
 
-  /** Mobile menu — always inverted vs site theme (dark site → light menu). */
-  html.dark .mobile-menu-inverted {
-    --background: 0 0% 98%;
-    --foreground: 0 0% 12%;
-    --card: 0 0% 98%;
-    --card-foreground: 0 0% 12%;
-    --popover: 0 0% 98%;
-    --popover-foreground: 0 0% 12%;
-    --primary: 0 0% 12%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 94%;
-    --secondary-foreground: 0 0% 12%;
-    --muted: 0 0% 94%;
-    --muted-foreground: 0 0% 40%;
-    --accent: 0 0% 94%;
-    --accent-foreground: 0 0% 12%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 12%;
-    --nav: 0 0% 98%;
-    color: hsl(var(--foreground));
-    background-color: hsl(var(--background));
-  }
-
-  html:not(.dark) .mobile-menu-inverted {
-    --background: 0 0% 8%;
-    --foreground: 0 0% 94%;
-    --card: 0 0% 8%;
-    --card-foreground: 0 0% 94%;
-    --popover: 0 0% 8%;
-    --popover-foreground: 0 0% 94%;
-    --primary: 0 0% 94%;
-    --primary-foreground: 0 0% 12%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 94%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 94%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --nav: 0 0% 8%;
-    color: hsl(var(--foreground));
-    background-color: hsl(var(--background));
-  }
 }
 
 @layer base {
@@ -495,6 +347,29 @@
   font-size: calc(1em * 1ex / 1cap);
 }
 
+/*
+ * Desktop nav — two rows on the 12-col grid: quiet meta (≈ 0.8 × base) over
+ * the actions. Both rows live inside the one 64px module.
+ */
+.nav-bar-desktop {
+  @apply grid-container flex-1 min-h-0;
+  display: none;
+  --type-nav-meta: calc(var(--type-micro) * 0.9);
+  align-content: center;
+  align-items: center;
+  row-gap: 0.125rem;
+  box-sizing: border-box;
+}
+@media (min-width: 1024px) {
+  :root { --nav-height: var(--nav-height-desktop); }
+}
+
+@media (min-width: 1024px) {
+  .nav-bar-desktop {
+    display: grid;
+  }
+}
+
 .nav-shell .nav-bar-inner {
   @apply flex-1 min-h-0;
 }
@@ -513,8 +388,9 @@
  * Desktop: bump nav/stamp/CTAs; kicker a quarter-step below type-3 to fill 5 cols.
  */
 #contact {
+  /* Labels = one step (type-1), same as the nav name */
+  --type-nav-link: var(--type-1);
   --type-project-name: calc(var(--type-2) / sqrt(var(--phi)));
-  --type-micro: calc(var(--type-0) / sqrt(var(--phi)));
 }
 
 @media (min-width: 1024px) {
@@ -524,10 +400,8 @@
   }
 
   #contact {
-    --type-nav-link: var(--type-1);
     /* Quarter-step below type-3 — fills ~5 cols without wrapping */
     --type-project-name: calc(var(--type-3) / sqrt(sqrt(var(--phi))));
-    --type-micro: var(--type-0);
     /* Whole contact spacing ladder scales × φ on desktop */
     --contact-u: calc(var(--space-4) * var(--phi));
   }
@@ -826,166 +700,3 @@ html {
   }
 
 }
-
-/* —— Grid system overlay (Shift+G) — Swiss modules + Figma-style rulers —— */
-.grid-overlay {
-  --grid-rule: hsl(0 0% 50% / 0.14);
-  --grid-rule-strong: hsl(0 0% 50% / 0.22);
-  --grid-fill: hsl(0 0% 50% / 0.03);
-  --ruler-size: 11px;
-  --ruler-bg: #f0f0f0;
-  --ruler-edge: #d4d4d4;
-  --ruler-tick: #8a8a8a;
-  --ruler-num: #6e6e6e;
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-}
-
-.dark .grid-overlay {
-  --grid-rule: hsl(0 0% 100% / 0.08);
-  --grid-rule-strong: hsl(0 0% 100% / 0.14);
-  --grid-fill: hsl(0 0% 100% / 0.025);
-  --ruler-bg: #2c2c2c;
-  --ruler-edge: #1e1e1e;
-  --ruler-tick: #8c8c8c;
-  --ruler-num: #a0a0a0;
-}
-
-.grid-overlay__modules {
-  position: absolute;
-  inset: 0;
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent calc(var(--grid-row) - 1px),
-    var(--grid-rule) calc(var(--grid-row) - 1px),
-    var(--grid-rule) var(--grid-row)
-  );
-}
-
-.grid-overlay__margin {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-color: var(--grid-rule-strong);
-  border-style: solid;
-  border-width: 0;
-}
-
-.grid-overlay__margin--start {
-  left: 0;
-  border-right-width: 1px;
-}
-
-.grid-overlay__margin--end {
-  right: 0;
-  border-left-width: 1px;
-}
-
-.grid-overlay__cols {
-  height: 100%;
-  width: 100%;
-  padding-left: var(--layout-gutter);
-  padding-right: var(--layout-gutter);
-}
-
-.grid-overlay__cols-inner {
-  display: grid;
-  height: 100%;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--layout-gap);
-}
-
-.grid-overlay__col {
-  height: 100%;
-  border-left: 1px solid var(--grid-rule);
-  border-right: 1px solid var(--grid-rule);
-  background: var(--grid-fill);
-}
-
-/* Figma / Illustrator rulers */
-.grid-ruler {
-  position: absolute;
-  z-index: 10;
-  background: var(--ruler-bg);
-  box-sizing: border-box;
-}
-
-.grid-ruler--corner {
-  top: 0;
-  left: 0;
-  width: var(--ruler-size);
-  height: var(--ruler-size);
-  border-right: 1px solid var(--ruler-edge);
-  border-bottom: 1px solid var(--ruler-edge);
-}
-
-.grid-ruler--x {
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--ruler-size);
-  border-bottom: 1px solid var(--ruler-edge);
-}
-
-.grid-ruler--y {
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: var(--ruler-size);
-  border-right: 1px solid var(--ruler-edge);
-}
-
-.grid-ruler__tick {
-  position: absolute;
-  background: var(--ruler-tick);
-  opacity: 0.85;
-}
-
-.grid-ruler--x .grid-ruler__tick {
-  bottom: 0;
-  width: 1px;
-}
-
-.grid-ruler--y .grid-ruler__tick {
-  right: 0;
-  height: 1px;
-}
-
-.grid-ruler__num {
-  position: absolute;
-  font-family: var(--font-helvetica-now-text), "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 7px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  color: var(--ruler-num);
-  user-select: none;
-}
-
-.grid-ruler__num--x {
-  top: 1px;
-}
-
-.grid-ruler__num--y {
-  left: 1px;
-  transform: translateY(-50%) rotate(-90deg);
-  transform-origin: left center;
-}
-
-/* Temporary: settle entrance motion for Figma html-to-design captures */
-html[data-figma-capture="1"] main,
-html[data-figma-capture="1"] main *,
-html[data-figma-capture="1"] header,
-html[data-figma-capture="1"] header *,
-html[data-figma-capture="1"] nav,
-html[data-figma-capture="1"] nav *,
-html[data-figma-capture="1"] .case-study-page,
-html[data-figma-capture="1"] .case-study-page * {
-  opacity: 1 !important;
-  transform: none !important;
-  filter: none !important;
-  clip-path: none !important;
-}
-
