@@ -1,6 +1,6 @@
 import type { CaseStudySlug } from "./types";
 
-/** Same order as the landing work list (ProjectRow). */
+/** Same order as the landing work list (projectRows). */
 export const CASE_STUDY_NAV_ORDER: CaseStudySlug[] = [
   "heybristol",
   "kostume",
