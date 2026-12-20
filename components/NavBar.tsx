@@ -4,6 +4,7 @@ import {
   useState,
   useEffect,
   useLayoutEffect,
+  useRef,
   Suspense,
   type ReactNode,
 } from 'react';
@@ -213,7 +214,7 @@ function NavDesktop({
   splashActive: boolean;
   reducedMotion: boolean | null;
 }) {
-  const { language, setLanguage, t } = useLanguage();
+  const { t } = useLanguage();
   const time = useBuenosAiresClock();
   const openContact = useOpenContact();
 
@@ -272,34 +273,69 @@ function NavDesktop({
         </Link>
       </div>
 
-      <div
-        className={cn(
-          NAV_ITEM_CELL,
-          "gap-[0.5em]",
-          caseStudyOverHero && "invisible pointer-events-none",
-        )}
-        role="group"
-        aria-label="Language"
-        aria-hidden={caseStudyOverHero}
-      >
+      <LanguageSwitch hidden={caseStudyOverHero} />
+    </div>
+  );
+}
+
+/** En/Es with a single 1px line that slides to the active language. */
+function LanguageSwitch({ hidden }: { hidden: boolean }) {
+  const { language, setLanguage } = useLanguage();
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [line, setLine] = useState<{ left: number; width: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = refs.current[language];
+      if (el) setLine({ left: el.offsetLeft, width: el.offsetWidth });
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [language]);
+
+  return (
+    <div
+      className={cn(NAV_ITEM_CELL, hidden && "invisible pointer-events-none")}
+      role="group"
+      aria-label="Language"
+      aria-hidden={hidden}
+    >
+      <div className="relative inline-flex items-center gap-[0.5em]">
         {(["en", "es"] as const).map((code) => (
           <button
             key={code}
             type="button"
+            ref={(el) => {
+              refs.current[code] = el;
+            }}
             onClick={() => setLanguage(code)}
             aria-pressed={language === code}
             aria-label={code === "en" ? "English" : "Español"}
             className={cn(
               NAV_ITEM_TYPE,
               code === "en" && NAV_BLEED,
+              "transition-colors duration-300",
               language === code
-                ? "text-foreground underline decoration-foreground decoration-1 underline-offset-[0.28em]"
+                ? "text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
             {code === "en" ? "En" : "Es"}
           </button>
         ))}
+        {line && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute bottom-[0.1em] h-px bg-foreground motion-reduce:transition-none"
+            style={{
+              left: line.left,
+              width: line.width,
+              transition:
+                "left 420ms cubic-bezier(0.65, 0, 0.35, 1), width 420ms cubic-bezier(0.65, 0, 0.35, 1)",
+            }}
+          />
+        )}
       </div>
     </div>
   );
