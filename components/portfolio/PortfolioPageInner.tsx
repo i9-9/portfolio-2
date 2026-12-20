@@ -345,7 +345,7 @@ export function PortfolioPageInner() {
       >
         <motion.div
           style={heroReduced ? undefined : { transform: aboutTransform }}
-          className="px-layout py-20 grid grid-cols-1 lg:grid-cols-12 gap-x-6 gap-y-12"
+          className="px-layout py-20 grid grid-cols-1 lg:grid-cols-12 gap-x-[var(--layout-gap)] gap-y-12"
         >
           <motion.p
             initial={figmaCapture ? false : { opacity: 0, y: 16 }}
@@ -356,14 +356,14 @@ export function PortfolioPageInner() {
             }}
             className={cn(
               editorialNavType,
-              "!text-[length:var(--type-name-nav)] glyph-center lg:col-span-2 self-start inline-block w-fit text-foreground",
+              "!text-[length:var(--type-name-nav)] glyph-center lg:col-span-3 self-start inline-block w-fit text-foreground",
             )}
           >
             {t("about.title")}
           </motion.p>
 
           <motion.p
-            className="lg:col-span-4 text-type-body font-helveticaNowTextRegular text-muted-foreground leading-relaxed"
+            className="lg:col-span-5 lg:col-start-4 text-type-body font-helveticaNowTextRegular text-muted-foreground leading-relaxed"
             initial={figmaCapture ? false : { opacity: 0, y: 20 }}
             animate={aboutInView ? { opacity: 1, y: 0 } : {}}
             transition={{
