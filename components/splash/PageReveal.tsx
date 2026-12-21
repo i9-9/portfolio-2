@@ -10,11 +10,11 @@ import {
   useSplashHandoff,
 } from "@/lib/splash/SplashHandoffContext";
 import { EASE_CINEMATIC } from "@/lib/motion/easing";
-import { LinesLoader } from "@/components/splash/LinesLoader";
+import { TramaLoader } from "@/components/splash/TramaLoader";
 
 const SPLASH_EXIT_MS = 950;
 
-/** Real loader: lines UI until fonts + hero visual are ready (min dwell, hard cap). */
+/** Real loader: trama UI until fonts + hero visual are ready (min dwell, hard cap). */
 export function PageReveal() {
   const reduced = useReducedMotion();
   const { notifyHandoff, heroVisualReady } = useSplashHandoff();
@@ -102,7 +102,7 @@ export function PageReveal() {
           role="status"
           aria-label="Loading"
         >
-          <LinesLoader />
+          <TramaLoader />
         </motion.div>
       )}
     </AnimatePresence>
