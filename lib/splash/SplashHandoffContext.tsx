@@ -12,12 +12,28 @@ import {
 import { useReducedMotion } from "framer-motion";
 import { isFigmaCapture } from "@/lib/figma-capture";
 
-export const SPLASH_SESSION_KEY = "v2-splash-seen";
+declare global {
+  interface Window {
+    __splashSeen?: boolean;
+  }
+}
+
+/**
+ * The splash plays on every page load. The flag lives on `window`, so it only
+ * survives client-side navigation (coming back to the landing from /work/*).
+ */
+export function isSplashSeen(): boolean {
+  return typeof window !== "undefined" && window.__splashSeen === true;
+}
+
+export function markSplashSeen() {
+  window.__splashSeen = true;
+}
 
 /** Hard cap so a stuck canvas never blocks the landing forever. */
-export const SPLASH_MAX_MS = 3500;
-/** Minimum dwell so the loader doesn’t flash. */
-export const SPLASH_MIN_MS = 900;
+export const SPLASH_MAX_MS = 5000;
+/** Minimum dwell: the trama is meant to be seen, even when everything is already loaded. */
+export const SPLASH_MIN_MS = 3000;
 /** Cap waiting on document.fonts.ready. */
 export const SPLASH_FONT_CAP_MS = 1400;
 
@@ -44,17 +60,7 @@ export function SplashHandoffProvider({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     if (reduced === null) return;
-    if (reduced || isFigmaCapture()) {
-      setHandoff(true);
-      return;
-    }
-    try {
-      if (sessionStorage.getItem(SPLASH_SESSION_KEY) === "1") {
-        setHandoff(true);
-      }
-    } catch {
-      setHandoff(true);
-    }
+    if (reduced || isFigmaCapture() || isSplashSeen()) setHandoff(true);
   }, [reduced]);
 
   const notifyHandoff = useCallback(() => setHandoff(true), []);

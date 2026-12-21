@@ -84,7 +84,7 @@ export default function RootLayout({
       <body className="font-sans bg-background text-foreground antialiased">
         {/* Temporary: Figma html-to-design capture — remove after capture */}
         <Script id="figma-capture-boot" strategy="beforeInteractive">
-          {`(function(){try{if(location.hash.indexOf('figmacapture=')!==-1){sessionStorage.setItem('v2-splash-seen','1');document.documentElement.dataset.figmaCapture='1';}}catch(e){}})();`}
+          {`(function(){try{if(location.hash.indexOf('figmacapture=')!==-1){window.__splashSeen=true;document.documentElement.dataset.figmaCapture='1';}}catch(e){}})();`}
         </Script>
         <Script
           src="https://mcp.figma.com/mcp/html-to-design/capture.js"

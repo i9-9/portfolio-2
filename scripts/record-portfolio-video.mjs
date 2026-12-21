@@ -58,7 +58,8 @@ const PRESETS = {
   },
 };
 
-const SPLASH_KEY = "v2-splash-seen";
+/** Window flag PageReveal sets when the splash ends (see lib/splash). */
+const SPLASH_KEY = "__splashSeen";
 
 const LAUNCH_ARGS = [
   "--disable-background-timer-throttling",
@@ -137,12 +138,7 @@ async function readLayout(page) {
 }
 
 function applyVisibilityInit(context) {
-  return context.addInitScript((key) => {
-    try {
-      window.sessionStorage.removeItem(key);
-    } catch {
-      /* ignore */
-    }
+  return context.addInitScript(() => {
     Object.defineProperty(document, "visibilityState", {
       configurable: true,
       get: () => "visible",
@@ -151,16 +147,12 @@ function applyVisibilityInit(context) {
       configurable: true,
       get: () => false,
     });
-  }, SPLASH_KEY);
+  });
 }
 
 function applySkipSplash(context) {
   return context.addInitScript((key) => {
-    try {
-      window.sessionStorage.setItem(key, "1");
-    } catch {
-      /* ignore */
-    }
+    window[key] = true;
   }, SPLASH_KEY);
 }
 
@@ -289,7 +281,7 @@ async function recordSplashClip(preset, splashMp4) {
   await page.goto(ORIGIN, { waitUntil: "domcontentloaded", timeout: 60_000 });
 
   await page.waitForFunction(
-    (key) => window.sessionStorage.getItem(key) === "1",
+    (key) => window[key] === true,
     SPLASH_KEY,
     { timeout: 15_000 },
   );

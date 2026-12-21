@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useReducedMotion } from "framer-motion";
 import {
-  SPLASH_SESSION_KEY,
+  isSplashSeen,
   useSplashHandoff,
 } from "@/lib/splash/SplashHandoffContext";
 import {
@@ -92,15 +92,8 @@ export function V2SmoothScroll({ children }: { children: ReactNode }) {
     const hash = window.location.hash;
     if (!hash) return;
 
-    let skipSplash = false;
-    try {
-      skipSplash = sessionStorage.getItem(SPLASH_SESSION_KEY) === "1";
-    } catch {
-      skipSplash = false;
-    }
-
     const splashReady =
-      reducedMotion === true || splashHandoff || skipSplash;
+      reducedMotion === true || splashHandoff || isSplashSeen();
     if (!splashReady) return;
 
     const currentLenis = () => lenisRef.current ?? getLandingLenis();
