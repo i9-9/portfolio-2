@@ -33,10 +33,8 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
     // Reducir partículas en mobile para mejor rendimiento: 30x30 = 900 en mobile vs 60x60 = 3600 en desktop
     // Card: pocas celdas grandes. La trama llena el canvas de borde a borde,
     // así el bloque cae exacto sobre las columnas del layout.
-    // Desktop (lg+): banda 2:1 de 32×16 celdas sobre las columnas Contact + En/Es.
-    // Debajo de lg: cuadrado de 16×16 a ancho completo.
-    const isWide = typeof window !== 'undefined' && window.innerWidth >= 1024;
-    const COLS = fullScreen ? (isMobile ? 30 : 60) : isWide ? 32 : 16;
+    // Card: cuadrado de 16×16 celdas (en desktop ocupa la columna de Contact).
+    const COLS = fullScreen ? (isMobile ? 30 : 60) : 16;
     const ROWS = fullScreen ? COLS : 16;
     const PARTICLE_COUNT = COLS * ROWS;
 
@@ -442,7 +440,7 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
   }
 
   return (
-    <div className="w-full aspect-square lg:aspect-[2/1] bg-background overflow-hidden max-w-full box-border">
+    <div className="w-full aspect-square bg-background overflow-hidden max-w-full box-border">
       <div className="relative w-full h-full flex items-center justify-center box-border">
         <div
           ref={containerRef}

@@ -394,18 +394,18 @@ export function PortfolioPageInner() {
               delay: figmaCapture ? 0 : 0.24,
               ease: EASE_OUT_EXPO,
             }}
-            className="lg:col-span-6 lg:col-start-7 lg:w-full"
+            className="lg:col-span-3 lg:col-start-7 lg:w-full"
           >
             {aboutInView ? (
               <Suspense
                 fallback={
-                  <div className="w-full aspect-square lg:aspect-[2/1] bg-muted/50 animate-pulse" />
+                  <div className="w-full aspect-square bg-muted/50 animate-pulse" />
                 }
               >
                 <GeometricFlowCard />
               </Suspense>
             ) : (
-              <div className="w-full aspect-square lg:aspect-[2/1] bg-muted/50" aria-hidden />
+              <div className="w-full aspect-square bg-muted/50" aria-hidden />
             )}
           </motion.div>
         </motion.div>
