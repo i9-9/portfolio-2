@@ -45,9 +45,9 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
       ROWS,
       ASPECT: COLS / ROWS,
       PARTICLE_COUNT,
-      // Diámetro del punto como fracción de la celda (>1 = los puntos se funden)
-      MIN_SIZE: 0.5,
-      MAX_SIZE: 1.4,
+      // Intensidad de la cruz por celda: 0 = "+" fino, 1 = celda llena (se funden en manchas)
+      MIN_SIZE: 0,
+      MAX_SIZE: 1,
       isMobile,
     };
   }, [fullScreen]);
@@ -136,28 +136,44 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
         vertexShader: `
           attribute float size;
           uniform float cellPx;
+          varying float vT;
           varying float vPx;
+
+          // El quad cubre un poco más que la celda para que las cruces llenas se toquen
+          const float QUAD = 1.06;
 
           void main() {
             vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-            gl_PointSize = size * cellPx;
-            vPx = gl_PointSize;
+            gl_PointSize = cellPx * QUAD;
+            vT = size;
+            vPx = cellPx;
             gl_Position = projectionMatrix * mvPosition;
           }
         `,
         fragmentShader: `
           precision highp float;
+          varying float vT;
           varying float vPx;
 
+          const float QUAD = 1.06;
+
           void main() {
-            vec2 coord = gl_PointCoord - vec2(0.5);
-            float dist = length(coord);
+            // Coordenadas en unidades de celda, centradas
+            vec2 p = abs(gl_PointCoord - vec2(0.5)) * QUAD;
+            float t = clamp(vT, 0.0, 1.0);
 
-            if (dist > 0.5) discard;
+            // "+" : brazos que se alargan y engrosan hasta llenar la celda
+            float armLen = mix(0.22, 0.53, t);
+            float armHalf = mix(0.035, 0.53, t * t);
 
-            // Bordes más nítidos
-            // ~1px de antialias sin importar el tamaño del punto
-            float alpha = 1.0 - smoothstep(0.5 - 1.0 / vPx, 0.5, dist);
+            float dH = max(p.x - armLen, p.y - armHalf);
+            float dV = max(p.y - armLen, p.x - armHalf);
+            float d = min(dH, dV);
+
+            // ~1px de antialias
+            float aa = 1.0 / vPx;
+            float alpha = 1.0 - smoothstep(-0.5 * aa, 0.5 * aa, d);
+            if (alpha <= 0.0) discard;
             gl_FragColor = vec4(0.2, 0.2, 0.2, alpha);
           }
         `,
