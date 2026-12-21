@@ -4,25 +4,10 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
 /**
- * Trama de la sección Información. Un solo shader de pantalla completa sobre
- * un campo animado (6 patrones que se encadenan), con tres tratamientos:
- *
- *   lineas — trama de líneas tipo grabado: el grosor de cada línea sigue el campo
- *   riso   — semitono a 45° con grano y bordes comidos, tipo risografía
- *   lente  — semitono fino que se agranda bajo el cursor (o el dedo), como una lupa
- *   lineas-lente — la trama de líneas con la lupa encima
- *
- * Se elige con ?trama=lineas|riso|lente|lineas-lente (por defecto: lineas-lente).
+ * Trama de la sección Información: trama de líneas tipo grabado sobre un campo
+ * animado (6 patrones que se encadenan), con una lupa sin contorno que sigue al
+ * cursor (o al dedo) y deriva sola cuando no hay puntero. Un solo shader por píxel.
  */
-export type Trama = "lineas" | "riso" | "lente" | "lineas-lente";
-
-const TRAMAS: Trama[] = ["lineas", "riso", "lente", "lineas-lente"];
-
-export function readTramaFromUrl(): Trama {
-  if (typeof window === "undefined") return "lineas-lente";
-  const v = new URLSearchParams(window.location.search).get("trama");
-  return TRAMAS.includes(v as Trama) ? (v as Trama) : "lineas-lente";
-}
 
 const vertexShader = /* glsl */ `
   void main() {
@@ -37,10 +22,8 @@ const fragmentShader = /* glsl */ `
   uniform float uTime;
   uniform float uPattern;   // patrón actual (0..5)
   uniform float uMix;       // transición al siguiente (0..1)
-  uniform int uMode;        // 0 lineas, 1 riso, 2 lente
   uniform vec2 uMouse;      // uv 0..1
   uniform float uMouseOn;   // 0..1
-  uniform float uDpr;
 
   const vec3 INK = vec3(0.13);
 
@@ -77,83 +60,29 @@ const fragmentShader = /* glsl */ `
     return clamp(mix(a, b, uMix) * 0.5 + 0.5, 0.0, 1.0);
   }
 
-  float hash(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-  }
-
-  float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-  }
-
   // Cobertura antialiasada de "dentro si d < 0"
   float cover(float d) {
     float w = fwidth(d);
     return 1.0 - smoothstep(-w, w, d);
   }
 
-  // Igual, con ancho de borde dado (evita el pico de fwidth en el centro de un punto)
-  float coverW(float d, float w) {
-    return 1.0 - smoothstep(-w, w, d);
-  }
-
   void main() {
     vec2 uv = gl_FragCoord.xy / uRes;
-    float ink = 0.0;
 
-    // Lupa (modos 2 y 3): bajo el cursor la trama se agranda, sin contorno.
-    vec2 lensP = uv;
-    float lensMag = 1.0;
-    if (uMode >= 2) {
-      vec2 dlt = uv - uMouse;
-      float k = smoothstep(0.0, 0.26, length(dlt));
-      lensMag = mix(mix(1.0, 0.38, uMouseOn), 1.0, k);
-      lensP = uMouse + dlt * lensMag;
-    }
+    // Lupa: bajo el cursor la trama se agranda, sin contorno.
+    vec2 dlt = uv - uMouse;
+    float k = smoothstep(0.0, 0.26, length(dlt));
+    float mag = mix(mix(1.0, 0.38, uMouseOn), 1.0, k);
+    vec2 q = uMouse + dlt * mag;
 
-    if (uMode == 0 || uMode == 3) {
-      // Grabado: líneas horizontales que se curvan con el campo;
-      // el grosor de cada línea es el tono.
-      vec2 q = uMode == 3 ? lensP : uv;
-      float lines = 34.0;
-      float v = field(q);
-      float s = q.y * lines + (v - 0.5) * 0.9 + sin(q.x * 6.2831 + uTime * 0.3) * 0.15;
-      float dist = abs(fract(s) - 0.5);           // 0 en el centro de la línea
-      float half_ = mix(0.04, 0.5, v * v);        // medio grosor en unidades de período
-      ink = cover(dist - half_);
-    } else if (uMode == 1) {
-      // Risografía: semitono a 45°, puntos con borde comido y grano de papel.
-      float cells = 26.0;
-      float ang = 0.7853982;
-      mat2 rot = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
-      vec2 g = rot * (uv - 0.5) * cells;
-      vec2 cellId = floor(g) + 0.5;
-      mat2 rotInv = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
-      vec2 center = (rotInv * (cellId / cells)) + 0.5;
-      float v = field(center);
-      float r = sqrt(v) * 0.72;
-      float edge = (noise(gl_FragCoord.xy / (1.6 * uDpr)) - 0.5) * 0.16;
-      float d = length(g - cellId) - r + edge;
-      ink = coverW(d, 0.75 * cells / uRes.x);
-      // Tinta irregular: huecos dentro de la mancha y salpicado fino afuera
-      float grain = hash(floor(gl_FragCoord.xy / uDpr) + floor(uTime * 8.0));
-      ink *= mix(0.8, 1.0, step(0.1, grain));
-      ink = max(ink, step(0.998, grain) * 0.6);
-      ink *= 0.9;
-    } else {
-      // Lente: semitono fino; bajo el cursor la grilla se agranda como una lupa.
-      float cells = 30.0;
-      vec2 g = lensP * cells;
-      vec2 cellId = floor(g) + 0.5;
-      float v = field(cellId / cells);
-      float rad = sqrt(v) * 0.62;
-      ink = coverW(length(g - cellId) - rad, 0.75 * cells * lensMag / uRes.x);
-    }
+    // Grabado: líneas horizontales que se curvan con el campo;
+    // el grosor de cada línea es el tono.
+    float lines = 34.0;
+    float v = field(q);
+    float s = q.y * lines + (v - 0.5) * 0.9 + sin(q.x * 6.2831 + uTime * 0.3) * 0.15;
+    float dist = abs(fract(s) - 0.5);           // 0 en el centro de la línea
+    float half_ = mix(0.04, 0.5, v * v);        // medio grosor en unidades de período
+    float ink = cover(dist - half_);
 
     gl_FragColor = vec4(INK, clamp(ink, 0.0, 1.0));
   }
@@ -166,7 +95,6 @@ const GeometricFlowCard = () => {
     const container = containerRef.current;
     if (!container) return;
 
-    const mode = readTramaFromUrl();
     const isMobile = window.innerWidth < 768;
     const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
 
@@ -190,10 +118,8 @@ const GeometricFlowCard = () => {
       uTime: { value: 0 },
       uPattern: { value: 0 },
       uMix: { value: 0 },
-      uMode: { value: TRAMAS.indexOf(mode) },
       uMouse: { value: new THREE.Vector2(0.5, 0.5) },
       uMouseOn: { value: 0 },
-      uDpr: { value: dpr },
     };
     const material = new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, transparent: true });
     const geometry = new THREE.PlaneGeometry(2, 2);
@@ -222,11 +148,9 @@ const GeometricFlowCard = () => {
     const onLeave = () => {
       pointerInside = false;
     };
-    if (mode === "lente" || mode === "lineas-lente") {
-      container.addEventListener("pointermove", onMove);
-      container.addEventListener("pointerdown", onMove);
-      container.addEventListener("pointerleave", onLeave);
-    }
+    container.addEventListener("pointermove", onMove);
+    container.addEventListener("pointerdown", onMove);
+    container.addEventListener("pointerleave", onLeave);
 
     let visible = true;
     const io = new IntersectionObserver(([entry]) => {
@@ -252,14 +176,12 @@ const GeometricFlowCard = () => {
       const tr = cyclePos > PATTERN_DURATION ? (cyclePos - PATTERN_DURATION) / TRANSITION_DURATION : 0;
       uniforms.uMix.value = (1 - Math.cos(tr * Math.PI)) / 2;
 
-      if (mode === "lente" || mode === "lineas-lente") {
-        const idle = !pointerInside || now - lastPointer > 2500;
-        if (idle) {
-          target.set(0.5 + Math.sin(t * 0.37) * 0.28, 0.5 + Math.sin(t * 0.53 + 1.3) * 0.28);
-        }
-        uniforms.uMouse.value.lerp(target, 0.12);
-        uniforms.uMouseOn.value += (1 - uniforms.uMouseOn.value) * 0.08;
+      const idle = !pointerInside || now - lastPointer > 2500;
+      if (idle) {
+        target.set(0.5 + Math.sin(t * 0.37) * 0.28, 0.5 + Math.sin(t * 0.53 + 1.3) * 0.28);
       }
+      uniforms.uMouse.value.lerp(target, 0.12);
+      uniforms.uMouseOn.value += (1 - uniforms.uMouseOn.value) * 0.08;
 
       renderer.render(scene, camera);
     };
