@@ -10,17 +10,18 @@ import * as THREE from "three";
  *   lineas — trama de líneas tipo grabado: el grosor de cada línea sigue el campo
  *   riso   — semitono a 45° con grano y bordes comidos, tipo risografía
  *   lente  — semitono fino que se agranda bajo el cursor (o el dedo), como una lupa
+ *   lineas-lente — la trama de líneas con la lupa encima
  *
- * Se elige con ?trama=lineas|riso|lente (por defecto: lineas).
+ * Se elige con ?trama=lineas|riso|lente|lineas-lente (por defecto: lineas-lente).
  */
-export type Trama = "lineas" | "riso" | "lente";
+export type Trama = "lineas" | "riso" | "lente" | "lineas-lente";
 
-const TRAMAS: Trama[] = ["lineas", "riso", "lente"];
+const TRAMAS: Trama[] = ["lineas", "riso", "lente", "lineas-lente"];
 
 export function readTramaFromUrl(): Trama {
-  if (typeof window === "undefined") return "lineas";
+  if (typeof window === "undefined") return "lineas-lente";
   const v = new URLSearchParams(window.location.search).get("trama");
-  return TRAMAS.includes(v as Trama) ? (v as Trama) : "lineas";
+  return TRAMAS.includes(v as Trama) ? (v as Trama) : "lineas-lente";
 }
 
 const vertexShader = /* glsl */ `
@@ -105,12 +106,23 @@ const fragmentShader = /* glsl */ `
     vec2 uv = gl_FragCoord.xy / uRes;
     float ink = 0.0;
 
-    if (uMode == 0) {
+    // Lupa (modos 2 y 3): bajo el cursor la trama se agranda, sin contorno.
+    vec2 lensP = uv;
+    float lensMag = 1.0;
+    if (uMode >= 2) {
+      vec2 dlt = uv - uMouse;
+      float k = smoothstep(0.0, 0.26, length(dlt));
+      lensMag = mix(mix(1.0, 0.38, uMouseOn), 1.0, k);
+      lensP = uMouse + dlt * lensMag;
+    }
+
+    if (uMode == 0 || uMode == 3) {
       // Grabado: líneas horizontales que se curvan con el campo;
       // el grosor de cada línea es el tono.
+      vec2 q = uMode == 3 ? lensP : uv;
       float lines = 34.0;
-      float v = field(uv);
-      float s = uv.y * lines + (v - 0.5) * 0.9 + sin(uv.x * 6.2831 + uTime * 0.3) * 0.15;
+      float v = field(q);
+      float s = q.y * lines + (v - 0.5) * 0.9 + sin(q.x * 6.2831 + uTime * 0.3) * 0.15;
       float dist = abs(fract(s) - 0.5);           // 0 en el centro de la línea
       float half_ = mix(0.04, 0.5, v * v);        // medio grosor en unidades de período
       ink = cover(dist - half_);
@@ -136,21 +148,11 @@ const fragmentShader = /* glsl */ `
     } else {
       // Lente: semitono fino; bajo el cursor la grilla se agranda como una lupa.
       float cells = 30.0;
-      vec2 m = uMouse;
-      vec2 dlt = uv - m;
-      float r = length(dlt);
-      float R = 0.26;
-      float k = smoothstep(0.0, R, r);
-      float mag = mix(mix(1.0, 0.38, uMouseOn), 1.0, k);
-      vec2 p = m + dlt * mag;
-      vec2 g = p * cells;
+      vec2 g = lensP * cells;
       vec2 cellId = floor(g) + 0.5;
       float v = field(cellId / cells);
       float rad = sqrt(v) * 0.62;
-      ink = coverW(length(g - cellId) - rad, 0.75 * cells * mag / uRes.x);
-      // Aro fino de la lente
-      float ring = abs(r - R) - 0.6 / uRes.x * uDpr;
-      ink = max(ink, cover(ring) * uMouseOn * 0.35);
+      ink = coverW(length(g - cellId) - rad, 0.75 * cells * lensMag / uRes.x);
     }
 
     gl_FragColor = vec4(INK, clamp(ink, 0.0, 1.0));
@@ -220,7 +222,7 @@ const GeometricFlowCard = () => {
     const onLeave = () => {
       pointerInside = false;
     };
-    if (mode === "lente") {
+    if (mode === "lente" || mode === "lineas-lente") {
       container.addEventListener("pointermove", onMove);
       container.addEventListener("pointerdown", onMove);
       container.addEventListener("pointerleave", onLeave);
@@ -250,7 +252,7 @@ const GeometricFlowCard = () => {
       const tr = cyclePos > PATTERN_DURATION ? (cyclePos - PATTERN_DURATION) / TRANSITION_DURATION : 0;
       uniforms.uMix.value = (1 - Math.cos(tr * Math.PI)) / 2;
 
-      if (mode === "lente") {
+      if (mode === "lente" || mode === "lineas-lente") {
         const idle = !pointerInside || now - lastPointer > 2500;
         if (idle) {
           target.set(0.5 + Math.sin(t * 0.37) * 0.28, 0.5 + Math.sin(t * 0.53 + 1.3) * 0.28);
