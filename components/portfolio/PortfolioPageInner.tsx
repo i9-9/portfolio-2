@@ -394,7 +394,7 @@ export function PortfolioPageInner() {
               delay: figmaCapture ? 0 : 0.24,
               ease: EASE_OUT_EXPO,
             }}
-            className="lg:col-span-3 lg:col-start-7 lg:w-full"
+            className="lg:col-span-3 lg:col-start-10 lg:w-full"
           >
             {aboutInView ? (
               <Suspense
