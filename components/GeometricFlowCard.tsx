@@ -33,15 +33,21 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
     // Reducir partículas en mobile para mejor rendimiento: 30x30 = 900 en mobile vs 60x60 = 3600 en desktop
     // Card: pocas celdas grandes. La trama llena el canvas de borde a borde,
     // así el bloque cae exacto sobre las columnas del layout.
-    const GRID_SIZE = fullScreen ? (isMobile ? 30 : 60) : isMobile ? 16 : 20;
-    const PARTICLE_COUNT = GRID_SIZE * GRID_SIZE;
+    // Desktop (lg+): banda 2:1 de 32×16 celdas sobre las columnas Contact + En/Es.
+    // Debajo de lg: cuadrado de 16×16 a ancho completo.
+    const isWide = typeof window !== 'undefined' && window.innerWidth >= 1024;
+    const COLS = fullScreen ? (isMobile ? 30 : 60) : isWide ? 32 : 16;
+    const ROWS = fullScreen ? COLS : 16;
+    const PARTICLE_COUNT = COLS * ROWS;
 
     return {
-      GRID_SIZE,
+      COLS,
+      ROWS,
+      ASPECT: COLS / ROWS,
       PARTICLE_COUNT,
-      // Diámetro del punto como fracción de la celda (>1 = los puntos se funden)
-      MIN_SIZE: 0.5,
-      MAX_SIZE: 1.4,
+      // Intensidad de la cruz por celda: 0 = "+" fino, 1 = celda llena (se funden en manchas)
+      MIN_SIZE: 0,
+      MAX_SIZE: 1,
       isMobile,
     };
   }, [fullScreen]);
@@ -51,7 +57,7 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
     if (!containerRef.current || sceneRef.current) return;
 
     try {
-      const { GRID_SIZE, PARTICLE_COUNT } = config;
+      const { COLS, ROWS, PARTICLE_COUNT } = config;
 
       // Scene
       const scene = new THREE.Scene();
@@ -59,7 +65,7 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
 
       // Camera ortográfica para vista 2D perfecta como tu original
       const camera = new THREE.OrthographicCamera(
-        -10, 10, 10, -10, 0.1, 1000
+        -COLS / 2, COLS / 2, ROWS / 2, -ROWS / 2, 0.1, 1000
       );
       camera.position.set(0, 0, 10);
 
@@ -72,16 +78,16 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
       const updateRendererSize = () => {
         if (!containerRef.current || !renderer) return;
         const rect = containerRef.current.getBoundingClientRect();
-        // Siempre mantener aspecto cuadrado
-        const size = Math.min(rect.width, rect.height) || 320;
+        const width = rect.width || 320;
+        const height = width / config.ASPECT;
         // Limitar pixelRatio en móvil para mejor rendimiento
         const isMobile = window.innerWidth < 768;
         const dpr = isMobile ? Math.min(window.devicePixelRatio, 1.5) : Math.min(window.devicePixelRatio, 2);
         renderer.setPixelRatio(dpr);
-        renderer.setSize(size, size);
+        renderer.setSize(width, height);
         // Tamaño de celda en píxeles de dispositivo: los puntos escalan con el canvas
         if (materialRef.current) {
-          materialRef.current.uniforms.cellPx.value = (size * dpr) / config.GRID_SIZE;
+          materialRef.current.uniforms.cellPx.value = (width * dpr) / config.COLS;
         }
         renderer.domElement.style.width = '100%';
         renderer.domElement.style.height = '100%';
@@ -98,19 +104,20 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
 
       // Configurar grid exactamente como tu original
       let index = 0;
-      // Centros de celda sobre todo el frustum (-10..10): sin margen interno
-      const VISIBLE_SIZE = 20;
-      for (let row = 0; row < GRID_SIZE; row++) {
-        for (let col = 0; col < GRID_SIZE; col++) {
-          const x = ((col + 0.5) / GRID_SIZE - 0.5) * VISIBLE_SIZE;
-          const y = ((row + 0.5) / GRID_SIZE - 0.5) * VISIBLE_SIZE;
+      // Centros de celda sobre todo el frustum (en unidades de celda): sin margen interno
+      for (let row = 0; row < ROWS; row++) {
+        for (let col = 0; col < COLS; col++) {
+          const x = col + 0.5 - COLS / 2;
+          const y = row + 0.5 - ROWS / 2;
 
           positions[index * 3] = x;
           positions[index * 3 + 1] = y;
           positions[index * 3 + 2] = 0;
 
-          originalPositions[index * 2] = col / (GRID_SIZE - 1);
-          originalPositions[index * 2 + 1] = row / (GRID_SIZE - 1);
+          // Coordenadas del patrón normalizadas al lado largo: círculos redondos en la banda
+          const span = Math.max(COLS, ROWS);
+          originalPositions[index * 2] = 0.5 + (col + 0.5 - COLS / 2) / span;
+          originalPositions[index * 2 + 1] = 0.5 + (row + 0.5 - ROWS / 2) / span;
 
           sizes[index] = config.MIN_SIZE;
           index++;
@@ -129,28 +136,44 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
         vertexShader: `
           attribute float size;
           uniform float cellPx;
+          varying float vT;
           varying float vPx;
+
+          // El quad cubre un poco más que la celda para que las cruces llenas se toquen
+          const float QUAD = 1.06;
 
           void main() {
             vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-            gl_PointSize = size * cellPx;
-            vPx = gl_PointSize;
+            gl_PointSize = cellPx * QUAD;
+            vT = size;
+            vPx = cellPx;
             gl_Position = projectionMatrix * mvPosition;
           }
         `,
         fragmentShader: `
           precision highp float;
+          varying float vT;
           varying float vPx;
 
+          const float QUAD = 1.06;
+
           void main() {
-            vec2 coord = gl_PointCoord - vec2(0.5);
-            float dist = length(coord);
+            // Coordenadas en unidades de celda, centradas
+            vec2 p = abs(gl_PointCoord - vec2(0.5)) * QUAD;
+            float t = clamp(vT, 0.0, 1.0);
 
-            if (dist > 0.5) discard;
+            // "+" : brazos que se alargan y engrosan hasta llenar la celda
+            float armLen = mix(0.22, 0.53, t);
+            float armHalf = mix(0.035, 0.53, t * t);
 
-            // Bordes más nítidos
-            // ~1px de antialias sin importar el tamaño del punto
-            float alpha = 1.0 - smoothstep(0.5 - 1.0 / vPx, 0.5, dist);
+            float dH = max(p.x - armLen, p.y - armHalf);
+            float dV = max(p.y - armLen, p.x - armHalf);
+            float d = min(dH, dV);
+
+            // ~1px de antialias
+            float aa = 1.0 / vPx;
+            float alpha = 1.0 - smoothstep(-0.5 * aa, 0.5 * aa, d);
+            if (alpha <= 0.0) discard;
             gl_FragColor = vec4(0.2, 0.2, 0.2, alpha);
           }
         `,
@@ -240,8 +263,8 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
     const { MIN_SIZE, MAX_SIZE } = config;
 
     let index = 0;
-    for (let row = 0; row < config.GRID_SIZE; row++) {
-      for (let col = 0; col < config.GRID_SIZE; col++) {
+    for (let row = 0; row < config.ROWS; row++) {
+      for (let col = 0; col < config.COLS; col++) {
         const x = originalPositions[index * 2];
         const y = originalPositions[index * 2 + 1];
 
@@ -419,7 +442,7 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
   }
 
   return (
-    <div className="w-full aspect-square bg-background overflow-hidden max-w-full box-border">
+    <div className="w-full aspect-square lg:aspect-[2/1] bg-background overflow-hidden max-w-full box-border">
       <div className="relative w-full h-full flex items-center justify-center box-border">
         <div
           ref={containerRef}
