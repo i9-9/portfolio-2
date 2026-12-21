@@ -363,7 +363,7 @@ export function PortfolioPageInner() {
           </motion.p>
 
           <motion.p
-            className="lg:col-span-5 lg:col-start-4 text-type-body font-helveticaNowTextRegular text-muted-foreground leading-relaxed"
+            className="lg:col-span-3 lg:col-start-4 text-type-body font-helveticaNowTextRegular text-muted-foreground leading-relaxed"
             initial={figmaCapture ? false : { opacity: 0, y: 20 }}
             animate={aboutInView ? { opacity: 1, y: 0 } : {}}
             transition={{
@@ -394,7 +394,7 @@ export function PortfolioPageInner() {
               delay: figmaCapture ? 0 : 0.24,
               ease: EASE_OUT_EXPO,
             }}
-            className="lg:col-span-3 lg:col-start-10 lg:w-full lg:justify-self-start lg:-ml-[10%]"
+            className="lg:col-span-6 lg:col-start-7 lg:w-full"
           >
             {aboutInView ? (
               <Suspense

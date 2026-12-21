@@ -31,20 +31,17 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
   const config = useMemo(() => {
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
     // Reducir partículas en mobile para mejor rendimiento: 30x30 = 900 en mobile vs 60x60 = 3600 en desktop
-    const GRID_SIZE = fullScreen ? (isMobile ? 30 : 60) : 24;
-    const CELL_SIZE = 13.33; // Adjusted to maintain visual size (320px total)
-    const CONTAINER_SIZE = GRID_SIZE * CELL_SIZE;
-    const CONTAINER_SIZE_MOBILE = CONTAINER_SIZE * 1.4; // 40% larger on mobile
+    // Card: pocas celdas grandes. La trama llena el canvas de borde a borde,
+    // así el bloque cae exacto sobre las columnas del layout.
+    const GRID_SIZE = fullScreen ? (isMobile ? 30 : 60) : isMobile ? 16 : 20;
     const PARTICLE_COUNT = GRID_SIZE * GRID_SIZE;
 
     return {
       GRID_SIZE,
-      CELL_SIZE,
-      CONTAINER_SIZE,
-      CONTAINER_SIZE_MOBILE,
       PARTICLE_COUNT,
-      MIN_SIZE: fullScreen ? 0.005 : 0.006,
-      MAX_SIZE: fullScreen ? 0.018 : 0.016,
+      // Diámetro del punto como fracción de la celda (>1 = los puntos se funden)
+      MIN_SIZE: 0.5,
+      MAX_SIZE: 1.4,
       isMobile,
     };
   }, [fullScreen]);
@@ -77,28 +74,21 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
         const rect = containerRef.current.getBoundingClientRect();
         // Siempre mantener aspecto cuadrado
         const size = Math.min(rect.width, rect.height) || 320;
-        renderer.setSize(size, size);
         // Limitar pixelRatio en móvil para mejor rendimiento
         const isMobile = window.innerWidth < 768;
-        renderer.setPixelRatio(isMobile ? Math.min(window.devicePixelRatio, 1.5) : Math.min(window.devicePixelRatio, 2));
-        // Asegurar que el canvas no se salga del contenedor
-        renderer.domElement.style.maxWidth = '100%';
-        renderer.domElement.style.maxHeight = '100%';
-        renderer.domElement.style.width = 'auto';
-        renderer.domElement.style.height = 'auto';
+        const dpr = isMobile ? Math.min(window.devicePixelRatio, 1.5) : Math.min(window.devicePixelRatio, 2);
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(size, size);
+        // Tamaño de celda en píxeles de dispositivo: los puntos escalan con el canvas
+        if (materialRef.current) {
+          materialRef.current.uniforms.cellPx.value = (size * dpr) / config.GRID_SIZE;
+        }
+        renderer.domElement.style.width = '100%';
+        renderer.domElement.style.height = '100%';
       };
 
-      updateRendererSize();
       renderer.domElement.style.display = 'block';
-      renderer.domElement.style.maxWidth = '100%';
-      renderer.domElement.style.maxHeight = '100%';
       containerRef.current.appendChild(renderer.domElement);
-
-      // ResizeObserver para actualizar el tamaño cuando cambie el contenedor
-      resizeObserverRef.current = new ResizeObserver(() => {
-        updateRendererSize();
-      });
-      resizeObserverRef.current.observe(containerRef.current);
 
       // Crear grid de puntos halftone
       const geometry = new THREE.BufferGeometry();
@@ -108,11 +98,12 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
 
       // Configurar grid exactamente como tu original
       let index = 0;
-      const VISIBLE_SIZE = fullScreen ? 24 : 14; // Mucho más grande en fullScreen
+      // Centros de celda sobre todo el frustum (-10..10): sin margen interno
+      const VISIBLE_SIZE = 20;
       for (let row = 0; row < GRID_SIZE; row++) {
         for (let col = 0; col < GRID_SIZE; col++) {
-          const x = (col / (GRID_SIZE - 1) - 0.5) * VISIBLE_SIZE;
-          const y = (row / (GRID_SIZE - 1) - 0.5) * VISIBLE_SIZE;
+          const x = ((col + 0.5) / GRID_SIZE - 0.5) * VISIBLE_SIZE;
+          const y = ((row + 0.5) / GRID_SIZE - 0.5) * VISIBLE_SIZE;
 
           positions[index * 3] = x;
           positions[index * 3 + 1] = y;
@@ -130,24 +121,26 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
       geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
 
       // Material shader para puntos halftone perfectos
-      const pointSizeMultiplier = fullScreen ? 5000.0 : 2500.0; // Ajustado para círculos que crecen más
       const material = new THREE.ShaderMaterial({
         uniforms: {
           time: { value: 0 },
-          pointSizeMultiplier: { value: pointSizeMultiplier },
+          cellPx: { value: 1 },
         },
         vertexShader: `
           attribute float size;
-          uniform float pointSizeMultiplier;
+          uniform float cellPx;
+          varying float vPx;
 
           void main() {
             vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-            gl_PointSize = size * pointSizeMultiplier;
+            gl_PointSize = size * cellPx;
+            vPx = gl_PointSize;
             gl_Position = projectionMatrix * mvPosition;
           }
         `,
         fragmentShader: `
           precision highp float;
+          varying float vPx;
 
           void main() {
             vec2 coord = gl_PointCoord - vec2(0.5);
@@ -156,7 +149,8 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
             if (dist > 0.5) discard;
 
             // Bordes más nítidos
-            float alpha = 1.0 - smoothstep(0.4, 0.5, dist);
+            // ~1px de antialias sin importar el tamaño del punto
+            float alpha = 1.0 - smoothstep(0.5 - 1.0 / vPx, 0.5, dist);
             gl_FragColor = vec4(0.2, 0.2, 0.2, alpha);
           }
         `,
@@ -173,10 +167,18 @@ const GeometricFlowCard = ({ fullScreen = false }: GeometricFlowCardProps) => {
       particlesRef.current = particles;
       materialRef.current = material;
       particles.userData = { originalPositions };
+
+      updateRendererSize();
+
+      // ResizeObserver para actualizar el tamaño cuando cambie el contenedor
+      resizeObserverRef.current = new ResizeObserver(() => {
+        updateRendererSize();
+      });
+      resizeObserverRef.current.observe(containerRef.current);
     } catch (error) {
       console.error('Three.js initialization failed:', error);
     }
-  }, [config, fullScreen]);
+  }, [config]);
 
   // Tus patrones originales exactos
   const getCurrentPattern = useCallback((x: number, y: number, type: number, time: number, timeOffset = 0) => {
