@@ -16,7 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 import { isFigmaCapture } from "@/lib/figma-capture";
 import {
-  SPLASH_SESSION_KEY,
+  isSplashSeen,
   useSplashHandoff,
 } from "@/lib/splash/SplashHandoffContext";
 import {
@@ -77,23 +77,14 @@ export function PortfolioPageInner() {
   } = useSplashHandoff();
 
   /**
-   * During first-visit splash: mount p5/graphic under the overlay so the loader
-   * can wait for a real first frame. On skip (session / reduced motion): idle-defer.
+   * During the splash: mount p5/graphic under the overlay so the loader
+   * can wait for a real first frame. On skip (client-side navigation / reduced motion): idle-defer.
    */
   const [heavyVisualsReady, setHeavyVisualsReady] = useState(false);
   useLayoutEffect(() => {
     if (heroReduced === null) return;
 
-    let skipSplash = !!heroReduced;
-    try {
-      skipSplash =
-        skipSplash ||
-        window.sessionStorage.getItem(SPLASH_SESSION_KEY) === "1";
-    } catch {
-      skipSplash = true;
-    }
-
-    if (!skipSplash) {
+    if (!heroReduced && !isSplashSeen()) {
       setHeavyVisualsReady(true);
       return;
     }

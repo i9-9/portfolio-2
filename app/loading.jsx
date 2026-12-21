@@ -1,8 +1,8 @@
 "use client";
 
-import { LinesLoaderScreen } from "@/components/splash/LinesLoader";
+import { TramaLoaderScreen } from "@/components/splash/TramaLoader";
 
-/** Next.js route fallback — same moving lines as the landing splash. */
+/** Next.js route fallback — same trama as the landing splash. */
 export default function Loading() {
-  return <LinesLoaderScreen />;
+  return <TramaLoaderScreen />;
 }
