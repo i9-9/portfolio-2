@@ -11,6 +11,13 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { EASE_OUT_EXPO } from "@/lib/motion/easing";
 import { cn } from "@/lib/utils";
 
+const DIRECT_LINKS = [
+  { label: "Email", value: "ivannevares9@gmail.com", href: "mailto:ivannevares9@gmail.com" },
+  { label: "LinkedIn", value: "ivan-nevares", href: "https://www.linkedin.com/in/ivan-nevares" },
+  { label: "Behance", value: "ivan_nevares", href: "https://www.behance.net/ivan_nevares" },
+  { label: "Dribbble", value: "i9i9", href: "https://dribbble.com/i9i9" },
+];
+
 interface ContactFormModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -102,12 +109,20 @@ export function ContactFormModal({ isOpen, onClose }: ContactFormModalProps) {
     }
   };
 
+  /** Same row grid as the home archive index: number, label, value. */
+  const row =
+    "grid grid-cols-[2.5rem_5.5rem_minmax(0,1fr)] items-baseline gap-x-2 border-b py-3 transition-colors";
+  const rowBorder = (err?: string) =>
+    err ? "border-red-600" : "border-border/70 focus-within:border-foreground";
+  const micro = "font-helveticaNowTextRegular text-type-micro normal-case text-muted-foreground";
+  const sectionHead = cn(
+    micro,
+    "flex items-baseline justify-between border-b border-foreground/80 pb-2",
+  );
   const fieldLabel =
-    "block font-helveticaNowTextRegular text-type-micro normal-case tracking-normal text-muted-foreground";
+    "font-helveticaNowDisplayBold text-type-0 normal-case leading-snug tracking-[-0.01em] text-foreground";
   const fieldBase =
-    "w-full rounded-none border-0 border-b bg-transparent px-0 py-2 font-helveticaNowTextRegular text-type-body leading-snug text-foreground shadow-none outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0 disabled:opacity-60";
-  const fieldBorder = (err?: string) =>
-    err ? "border-b-red-600" : "border-b-border focus-visible:border-b-foreground";
+    "w-full rounded-none border-0 bg-transparent p-0 font-helveticaNowTextRegular text-type-body leading-snug text-foreground shadow-none outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0 disabled:opacity-60";
   const errorText = "font-helveticaNowTextRegular text-type-micro normal-case text-red-600";
   const navText =
     "font-helveticaNowDisplayBold text-type-0 tracking-[-0.01em] text-foreground underline decoration-transparent decoration-1 underline-offset-[0.28em] transition-[text-decoration-color] duration-200 hover:decoration-foreground focus-visible:decoration-foreground outline-none";
@@ -139,39 +154,35 @@ export function ContactFormModal({ isOpen, onClose }: ContactFormModalProps) {
               delay: reduceMotion ? 0 : 0.05,
               ease: EASE_OUT_EXPO,
             }}
-            className="grid-container min-h-full !grid-cols-1 content-start gap-y-10 pb-16 pt-[calc(var(--space-4)+var(--space-2))] lg:!grid-cols-12"
+            className="grid-container min-h-full !grid-cols-1 content-start gap-y-10 pb-16 lg:!grid-cols-12 lg:gap-y-16"
           >
-            {/* Top row — same rhythm as the nav: meta over action */}
-            <div className="lg:col-span-9">
-              <div>
-                <p className="font-helveticaNowTextRegular text-[length:calc(var(--type-micro)*0.9)] normal-case leading-[1.5] text-muted-foreground">
-                  Portfolio 2026
-                </p>
-                <DialogPrimitive.Title className="font-helveticaNowDisplayBold text-type-0 normal-case leading-tight tracking-[-0.01em] text-foreground">
-                  {t("form.title")}
-                </DialogPrimitive.Title>
-              </div>
+            {/* Top row: same height and hairline as the nav */}
+            <div className="-mx-[var(--layout-gutter)] flex h-[var(--nav-height)] items-center justify-between border-b border-border/70 px-layout lg:col-span-12">
+              <span className="font-helveticaNowDisplayBold text-[length:var(--type-name-nav)] leading-none tracking-[-0.02em] text-foreground">
+                Ivan Nevares
+              </span>
+              <button type="button" onClick={onClose} className={navText}>
+                {t("form.close")}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className={cn(navText, "absolute right-[var(--layout-gutter)] top-[calc(var(--space-4)+var(--space-2)+1.1em)] justify-self-start lg:static lg:col-span-3 lg:col-start-10 lg:row-start-1 lg:mt-[1.1em]")}
-              aria-label="Close"
-            >
-              {t("form.close")}
-            </button>
 
-            {/* Intro — column 4 */}
-            <p className="font-helveticaNowTextRegular text-type-body leading-relaxed text-muted-foreground lg:col-span-5 lg:col-start-4">
-              {t("form.subtitle")}
-            </p>
+            {/* Columns 1-3: title */}
+            <DialogPrimitive.Title className="font-helveticaNowDisplayBold text-[length:var(--type-2)] normal-case leading-none tracking-[-0.02em] text-foreground lg:col-span-3">
+              {t("form.title")}
+            </DialogPrimitive.Title>
 
+            {/* Columns 4-9: message */}
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="flex flex-col gap-8 lg:col-span-5 lg:col-start-4"
+              className="lg:col-span-6 lg:col-start-4"
             >
-              <div className="space-y-1">
+              <div className={sectionHead}>
+                <span>{t("form.subtitle")}</span>
+                <span>03</span>
+              </div>
+              <div className={cn(row, rowBorder(errors.name))}>
+                <span className={cn(micro, "tabular-nums")}>01</span>
                 <Label htmlFor="name" className={fieldLabel}>
                   {t("form.name")}
                 </Label>
@@ -180,14 +191,15 @@ export function ContactFormModal({ isOpen, onClose }: ContactFormModalProps) {
                   type="text"
                   value={formData.name}
                   onChange={(e) => handleInputChange("name", e.target.value)}
-                  className={cn(fieldBase, "h-auto", fieldBorder(errors.name))}
+                  className={cn(fieldBase, "h-auto")}
                   disabled={isSubmitting}
                   autoComplete="name"
                 />
-                {errors.name ? <p className={errorText}>{errors.name}</p> : null}
+                {errors.name ? <p className={cn(errorText, "col-start-3 pt-1")}>{errors.name}</p> : null}
               </div>
 
-              <div className="space-y-1">
+              <div className={cn(row, rowBorder(errors.email))}>
+                <span className={cn(micro, "tabular-nums")}>02</span>
                 <Label htmlFor="email" className={fieldLabel}>
                   {t("form.email")}
                 </Label>
@@ -196,14 +208,15 @@ export function ContactFormModal({ isOpen, onClose }: ContactFormModalProps) {
                   type="email"
                   value={formData.email}
                   onChange={(e) => handleInputChange("email", e.target.value)}
-                  className={cn(fieldBase, "h-auto", fieldBorder(errors.email))}
+                  className={cn(fieldBase, "h-auto")}
                   disabled={isSubmitting}
                   autoComplete="email"
                 />
-                {errors.email ? <p className={errorText}>{errors.email}</p> : null}
+                {errors.email ? <p className={cn(errorText, "col-start-3 pt-1")}>{errors.email}</p> : null}
               </div>
 
-              <div className="space-y-1">
+              <div className={cn(row, rowBorder(errors.message))}>
+                <span className={cn(micro, "tabular-nums")}>03</span>
                 <Label htmlFor="message" className={fieldLabel}>
                   {t("form.message")}
                 </Label>
@@ -212,13 +225,13 @@ export function ContactFormModal({ isOpen, onClose }: ContactFormModalProps) {
                   value={formData.message}
                   onChange={(e) => handleInputChange("message", e.target.value)}
                   rows={5}
-                  className={cn(fieldBase, "min-h-[7.5rem] resize-none", fieldBorder(errors.message))}
+                  className={cn(fieldBase, "min-h-[7.5rem] resize-none")}
                   disabled={isSubmitting}
                 />
-                {errors.message ? <p className={errorText}>{errors.message}</p> : null}
+                {errors.message ? <p className={cn(errorText, "col-start-3 pt-1")}>{errors.message}</p> : null}
               </div>
 
-              <div className="flex items-baseline gap-6">
+              <div className="flex items-baseline justify-between gap-6 pt-4">
                 <button type="submit" disabled={isSubmitting} className={cn(navText, "disabled:opacity-60")}>
                   {isSubmitting ? t("form.sending") : `${t("form.send")} \u2192`}
                 </button>
@@ -248,6 +261,29 @@ export function ContactFormModal({ isOpen, onClose }: ContactFormModalProps) {
                 </AnimatePresence>
               </div>
             </form>
+
+            {/* Columns 10-12: direct contact */}
+            <div className="lg:col-span-3 lg:col-start-10">
+              <div className={sectionHead}>
+                <span>{t("form.direct")}</span>
+                <span>{String(DIRECT_LINKS.length).padStart(2, "0")}</span>
+              </div>
+              <ul>
+                {DIRECT_LINKS.map(({ label, value, href }) => (
+                  <li key={label} className="border-b border-border/70">
+                    <a
+                      href={href}
+                      {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      className="grid grid-cols-[8.5rem_minmax(0,1fr)_auto] items-baseline gap-x-2 py-3 outline-none focus-visible:ring-1 focus-visible:ring-ring lg:grid-cols-[minmax(0,1fr)_auto]"
+                    >
+                      <span className={fieldLabel}>{label}</span>
+                      <span className={cn(micro, "truncate lg:order-3 lg:col-span-2")}>{value}</span>
+                      <span className={micro} aria-hidden>{"\u2192"}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </motion.div>
         </DialogPrimitive.Content>
       </DialogPortal>
