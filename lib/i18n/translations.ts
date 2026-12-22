@@ -44,13 +44,13 @@ export const translations = {
       kickerLine2: "Buenos Aires, Argentina",
       stamp: "MMXXVI",
       blurbWohl: "Wohl Studio",
-      marquee:
-        "Graphic design · Front End Development · ivannevares9@gmail.com · ",
+      marquee: "Graphic Design - Web Development - Ivan Nevares - ",
     },
     form: {
       title: "Contact",
       close: "Close",
       subtitle: "Send me a message",
+      direct: "Direct",
       name: "Name",
       email: "Email",
       message: "Message",
@@ -120,13 +120,13 @@ export const translations = {
       kickerLine2: "Buenos Aires, Argentina",
       stamp: "MMXXVI",
       blurbWohl: "Wohl Studio",
-      marquee:
-        "Diseño gráfico · Desarrollo Front End · ivannevares9@gmail.com · ",
+      marquee: "Graphic Design - Web Development - Ivan Nevares - ",
     },
     form: {
       title: "Contacto",
       close: "Cerrar",
       subtitle: "Envíame un mensaje",
+      direct: "Directo",
       name: "Nombre",
       email: "Email",
       message: "Mensaje",

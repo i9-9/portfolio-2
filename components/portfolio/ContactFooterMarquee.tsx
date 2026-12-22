@@ -19,7 +19,7 @@ export function ContactFooterMarquee({ text }: { text: string }) {
   }, [text]);
 
   const itemClass =
-    "inline-flex shrink-0 items-center whitespace-nowrap pr-[var(--contact-marquee-item-gap)]";
+    "shrink-0 whitespace-pre";
 
   const rail = (keyPrefix: number, measureFirst = false) => (
     <div className="contact-cta-marquee-rail flex shrink-0" aria-hidden={keyPrefix > 0}>

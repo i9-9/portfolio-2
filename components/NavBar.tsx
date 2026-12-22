@@ -168,7 +168,7 @@ function LanguageToggle({ isMobile = false }: { isMobile?: boolean }) {
 }
 
 /** Local clock for the meta row — Buenos Aires, 24h. Rendered after mount (no SSR drift). */
-function useBuenosAiresClock() {
+export function useBuenosAiresClock() {
   const [time, setTime] = useState<string | null>(null);
   useEffect(() => {
     const fmt = new Intl.DateTimeFormat("en-GB", {
@@ -185,12 +185,12 @@ function useBuenosAiresClock() {
   return time;
 }
 
-const NAV_META_CELL =
+export const NAV_META_CELL =
   "col-span-3 row-start-1 min-w-0 truncate font-helveticaNowTextRegular normal-case leading-[1.5] tracking-normal text-muted-foreground text-[length:var(--type-nav-meta)]";
 /** Text sits on the column line; the box padding bleeds outward (never inward). */
-const NAV_BLEED = "-ml-[0.15em]";
-const NAV_ITEM_CELL = "col-span-3 row-start-2 min-w-0 flex items-center";
-const NAV_ITEM_TYPE = cn(
+export const NAV_BLEED = "-ml-[0.15em]";
+export const NAV_ITEM_CELL = "col-span-3 row-start-2 min-w-0 flex items-center";
+export const NAV_ITEM_TYPE = cn(
   editorialNavType,
   "!text-[length:var(--type-0)]",
   navInteractiveFocus,
